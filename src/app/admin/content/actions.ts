@@ -43,6 +43,16 @@ function getFaqItems(formData: FormData, fallback: readonly { question: string; 
   }));
 }
 
+function getMediaReportItems(formData: FormData, fallback: readonly { title: string; source: string; publishedAt: string; url: string; summary: string }[]) {
+  return fallback.map((item, index) => ({
+    title: getString(formData, `about.mediaReports.${index}.title`, item.title),
+    source: getString(formData, `about.mediaReports.${index}.source`, item.source),
+    publishedAt: getString(formData, `about.mediaReports.${index}.publishedAt`, item.publishedAt),
+    url: getString(formData, `about.mediaReports.${index}.url`, item.url),
+    summary: getString(formData, `about.mediaReports.${index}.summary`, item.summary),
+  }));
+}
+
 export async function updateSiteContent(formData: FormData) {
   await requireAdminSession();
   const body = contentSchema.parse(Object.fromEntries(formData));
@@ -193,6 +203,10 @@ export async function updateSiteConfig(formData: FormData) {
       cards: getTextItems(formData, "about.cards", defaults.about.cards),
       achievementsLabel: getString(formData, "about.achievementsLabel", defaults.about.achievementsLabel),
       achievements: getStringList(formData, "about.achievements", defaults.about.achievements),
+      mediaLabel: getString(formData, "about.mediaLabel", defaults.about.mediaLabel),
+      mediaTitle: getString(formData, "about.mediaTitle", defaults.about.mediaTitle),
+      mediaIntro: getString(formData, "about.mediaIntro", defaults.about.mediaIntro),
+      mediaReports: getMediaReportItems(formData, defaults.about.mediaReports),
       serviceLabel: getString(formData, "about.serviceLabel", defaults.about.serviceLabel),
       serviceSteps: getStringList(formData, "about.serviceSteps", defaults.about.serviceSteps),
     },

@@ -89,6 +89,40 @@ export const TEACHER_CONTENT = {
     "跟随每节课完成阶段任务，记录问题并持续迭代作品",
     "结合直播答疑解决卡点，完成最终测试与项目展示",
   ],
+  mediaReports: [
+    {
+      title: "我在腾讯巨变这一年",
+      source: "创业邦转载 InfoQ",
+      publishedAt: "2019-09-27",
+      url: "https://www.cyzone.cn/article/557449.html",
+      summary:
+        "InfoQ 采访腾讯产业互联网组织调整亲历者。报道中，陈华山以腾讯云与智慧产业事业群、人脸识别产品和 ToB 业务整合为切入点，分享了腾讯 9·30 架构调整前后的业务变化与产业互联网转型观察。",
+    },
+    {
+      title: "信息学院举办“云AI+小程序创新应用”竞赛培训会",
+      source: "北方工业大学人工智能与计算机学院",
+      publishedAt: "2019-03-26",
+      url: "https://csci.ncut.edu.cn/info/1071/1445.htm",
+      summary:
+        "北方工业大学报道，腾讯云 AI 运营团队负责人陈华山受邀作《像蘑菇一样思考——互联网产品需求分析》报告，面向 230 余名师生分享腾讯云 AI 小程序开发经验、用户需求分析和产品设计方法。",
+    },
+    {
+      title: "关于参加“云AI+小程序创新应用赛”竞赛报名的通知",
+      source: "北京工商大学计算机与信息工程实验教学示范中心",
+      publishedAt: "2019-03-22",
+      url: "https://caai.btbu.edu.cn/syjxsfzx/xwgg/tzgg/149323.htm",
+      summary:
+        "北京工商大学发布竞赛通知，介绍云 AI 与小程序创新应用赛的报名、作品要求、评审方式和校园辅导安排，并在嘉宾介绍中列出陈华山的腾讯云 AI 运营、产品打造和腾讯学院认证讲师经历。",
+    },
+    {
+      title: "西浦创客马拉松大赛初赛落幕",
+      source: "西交利物浦大学",
+      publishedAt: "2020-03-06",
+      url: "https://www.xjtlu.edu.cn/zh/news/2020/03/xipuchuangkemalasong",
+      summary:
+        "西交利物浦大学报道 2020 人工智能产品设计创客马拉松初赛。陈华山以腾讯云 AI 运营团队负责人、腾讯专家产品经理身份担任评委，并从使用场景、痛点解决、实用价值和商业价值角度点评参赛作品。",
+    },
+  ],
 } as const;
 
 export const COURSE_DETAIL_CONTENT = {
@@ -353,6 +387,10 @@ export const DEFAULT_SITE_CONFIG = {
     cards: TEACHER_CONTENT.cards,
     achievementsLabel: "代表经历",
     achievements: TEACHER_CONTENT.achievements,
+    mediaLabel: "媒体介绍",
+    mediaTitle: "媒体报道与公开活动",
+    mediaIntro: "以下报道记录了陈华山在腾讯产业互联网、腾讯云 AI、小程序竞赛与高校创新活动中的公开分享、采访和评委经历。",
+    mediaReports: TEACHER_CONTENT.mediaReports,
     serviceLabel: "课程服务方式",
     serviceSteps: TEACHER_CONTENT.serviceSteps,
   },

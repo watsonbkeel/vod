@@ -12,6 +12,14 @@ const faqItemSchema = z.object({
   answer: z.string(),
 });
 
+const mediaReportSchema = z.object({
+  title: z.string(),
+  source: z.string(),
+  publishedAt: z.string(),
+  url: z.string(),
+  summary: z.string(),
+});
+
 const siteConfigSchema = z.object({
   global: z.object({
     name: z.string(),
@@ -137,6 +145,10 @@ const siteConfigSchema = z.object({
     cards: z.array(textItemSchema),
     achievementsLabel: z.string(),
     achievements: z.array(z.string()),
+    mediaLabel: z.string(),
+    mediaTitle: z.string(),
+    mediaIntro: z.string(),
+    mediaReports: z.array(mediaReportSchema),
     serviceLabel: z.string(),
     serviceSteps: z.array(z.string()),
   }),

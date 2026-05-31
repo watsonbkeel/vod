@@ -47,6 +47,26 @@ export default async function AboutPage() {
               ))}
             </ul>
           </div>
+          <div className="mt-8 rounded-2xl bg-slate-50 p-5 ring-1 ring-slate-100 sm:mt-10 sm:rounded-3xl sm:p-6">
+            <p className="text-sm font-medium text-cyan-700">{about.mediaLabel}</p>
+            <h2 className="mt-2 text-2xl font-semibold text-slate-950">{about.mediaTitle}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{about.mediaIntro}</p>
+            <div className="mt-5 grid gap-4">
+              {about.mediaReports.map((report) => (
+                <article key={report.url} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+                    <span className="rounded-full bg-cyan-50 px-3 py-1 text-cyan-700">{report.source}</span>
+                    <span>{report.publishedAt}</span>
+                  </div>
+                  <h3 className="mt-3 text-lg font-semibold leading-7 text-slate-950">{report.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{report.summary}</p>
+                  <a href={report.url} target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-full bg-slate-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800">
+                    查看原文
+                  </a>
+                </article>
+              ))}
+            </div>
+          </div>
           <div className="mt-8 rounded-2xl bg-slate-950 p-5 text-white sm:mt-10 sm:rounded-3xl sm:p-6">
             <p className="text-sm text-emerald-200">{about.serviceLabel}</p>
             <div className="mt-4 grid gap-4 md:grid-cols-3">

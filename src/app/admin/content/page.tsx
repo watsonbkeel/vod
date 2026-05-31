@@ -139,6 +139,28 @@ export default async function AdminContentPage() {
           </div>
           <TextInput label="代表经历标题" name="about.achievementsLabel" value={config.about.achievementsLabel} />
           <ListArea label="代表经历" name="about.achievements" value={config.about.achievements} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="媒体模块标签" name="about.mediaLabel" value={config.about.mediaLabel} />
+            <TextInput label="媒体模块标题" name="about.mediaTitle" value={config.about.mediaTitle} />
+          </div>
+          <TextArea label="媒体模块说明" name="about.mediaIntro" value={config.about.mediaIntro} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.about.mediaReports.map((report, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`报道 ${index + 1} 标题`} name={`about.mediaReports.${index}.title`} value={report.title} />
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <TextInput label={`报道 ${index + 1} 来源`} name={`about.mediaReports.${index}.source`} value={report.source} />
+                  <TextInput label={`报道 ${index + 1} 日期`} name={`about.mediaReports.${index}.publishedAt`} value={report.publishedAt} />
+                </div>
+                <div className="mt-4">
+                  <TextInput label={`报道 ${index + 1} 链接`} name={`about.mediaReports.${index}.url`} value={report.url} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`报道 ${index + 1} 内容摘要`} name={`about.mediaReports.${index}.summary`} value={report.summary} rows={5} />
+                </div>
+              </div>
+            ))}
+          </div>
           <TextInput label="服务流程标题" name="about.serviceLabel" value={config.about.serviceLabel} />
           <ListArea label="服务流程步骤" name="about.serviceSteps" value={config.about.serviceSteps} />
         </Section>
