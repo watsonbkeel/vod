@@ -53,16 +53,6 @@ function getMediaReportItems(formData: FormData, fallback: readonly { title: str
   }));
 }
 
-function getLessonPlanItems(formData: FormData, fallback: readonly { title: string; goal: string; output: string; studentAction: string; parentSupport: string }[]) {
-  return fallback.map((item, index) => ({
-    title: getString(formData, `courseDetail.lessonPlan.${index}.title`, item.title),
-    goal: getString(formData, `courseDetail.lessonPlan.${index}.goal`, item.goal),
-    output: getString(formData, `courseDetail.lessonPlan.${index}.output`, item.output),
-    studentAction: getString(formData, `courseDetail.lessonPlan.${index}.studentAction`, item.studentAction),
-    parentSupport: getString(formData, `courseDetail.lessonPlan.${index}.parentSupport`, item.parentSupport),
-  }));
-}
-
 export async function updateSiteContent(formData: FormData) {
   await requireAdminSession();
   const body = contentSchema.parse(Object.fromEntries(formData));
@@ -232,26 +222,6 @@ export async function updateSiteConfig(formData: FormData) {
     courseDetail: {
       eyebrow: getString(formData, "courseDetail.eyebrow", defaults.courseDetail.eyebrow),
       badges: getStringList(formData, "courseDetail.badges", defaults.courseDetail.badges),
-      diagnosticTitle: getString(formData, "courseDetail.diagnosticTitle", defaults.courseDetail.diagnosticTitle),
-      diagnosticItems: getStringList(formData, "courseDetail.diagnosticItems", defaults.courseDetail.diagnosticItems),
-      projectDemoTitle: getString(formData, "courseDetail.projectDemoTitle", defaults.courseDetail.projectDemoTitle),
-      projectDemoSubtitle: getString(formData, "courseDetail.projectDemoSubtitle", defaults.courseDetail.projectDemoSubtitle),
-      projectDemoDescription: getString(formData, "courseDetail.projectDemoDescription", defaults.courseDetail.projectDemoDescription),
-      projectDemoItems: getTextItems(formData, "courseDetail.projectDemoItems", defaults.courseDetail.projectDemoItems),
-      demoCtaLabel: getString(formData, "courseDetail.demoCtaLabel", defaults.courseDetail.demoCtaLabel),
-      demoCtaHref: getString(formData, "courseDetail.demoCtaHref", defaults.courseDetail.demoCtaHref),
-      trialTitle: getString(formData, "courseDetail.trialTitle", defaults.courseDetail.trialTitle),
-      trialSubtitle: getString(formData, "courseDetail.trialSubtitle", defaults.courseDetail.trialSubtitle),
-      trialDescription: getString(formData, "courseDetail.trialDescription", defaults.courseDetail.trialDescription),
-      trialItems: getStringList(formData, "courseDetail.trialItems", defaults.courseDetail.trialItems),
-      trialCtaLabel: getString(formData, "courseDetail.trialCtaLabel", defaults.courseDetail.trialCtaLabel),
-      trialCtaHref: getString(formData, "courseDetail.trialCtaHref", defaults.courseDetail.trialCtaHref),
-      pathTitle: getString(formData, "courseDetail.pathTitle", defaults.courseDetail.pathTitle),
-      pathIntro: getString(formData, "courseDetail.pathIntro", defaults.courseDetail.pathIntro),
-      lessonPlan: getLessonPlanItems(formData, defaults.courseDetail.lessonPlan),
-      qaTitle: getString(formData, "courseDetail.qaTitle", defaults.courseDetail.qaTitle),
-      qaDescription: getString(formData, "courseDetail.qaDescription", defaults.courseDetail.qaDescription),
-      qaItems: getTextItems(formData, "courseDetail.qaItems", defaults.courseDetail.qaItems),
       outlineTitle: getString(formData, "courseDetail.outlineTitle", defaults.courseDetail.outlineTitle),
       emptyLessonSummary: getString(formData, "courseDetail.emptyLessonSummary", defaults.courseDetail.emptyLessonSummary),
       outcomesTitle: getString(formData, "courseDetail.outcomesTitle", defaults.courseDetail.outcomesTitle),
@@ -262,8 +232,6 @@ export async function updateSiteConfig(formData: FormData) {
       notFor: getStringList(formData, "courseDetail.notFor", defaults.courseDetail.notFor),
       highlightsTitle: getString(formData, "courseDetail.highlightsTitle", defaults.courseDetail.highlightsTitle),
       highlights: getStringList(formData, "courseDetail.highlights", defaults.courseDetail.highlights),
-      trustTitle: getString(formData, "courseDetail.trustTitle", defaults.courseDetail.trustTitle),
-      trustItems: getTextItems(formData, "courseDetail.trustItems", defaults.courseDetail.trustItems),
       requirementsTitle: getString(formData, "courseDetail.requirementsTitle", defaults.courseDetail.requirementsTitle),
       requirements: getString(formData, "courseDetail.requirements", defaults.courseDetail.requirements),
       purchaseNotesTitle: getString(formData, "courseDetail.purchaseNotesTitle", defaults.courseDetail.purchaseNotesTitle),

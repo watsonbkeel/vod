@@ -5,7 +5,6 @@ import { CourseCard } from "@/components/course-card";
 import { SiteHeader } from "@/components/site-header";
 import { getPublishedCourses } from "@/lib/courses";
 import { formatMoney } from "@/lib/money";
-import { LESSON_CONTENT } from "@/lib/site-content";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export default async function Home() {
@@ -19,7 +18,6 @@ export default async function Home() {
   const featuredCourse = courses[0];
   const featuredSalePrice = featuredCourse ? formatMoney(featuredCourse.priceCents, global.currencyPrefix) : formatMoney(0, global.currencyPrefix);
   const featuredRegularPrice = featuredCourse ? formatMoney(featuredCourse.regularPriceCents, global.currencyPrefix) : formatMoney(0, global.currencyPrefix);
-  const featuredDesignedLessonCount = featuredCourse?.slug === global.mainCourseSlug ? LESSON_CONTENT.length : featuredCourse?.lessonCount ?? LESSON_CONTENT.length;
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
       <SiteHeader />
@@ -58,7 +56,7 @@ export default async function Home() {
               <p className="mt-3 text-sm leading-6 text-slate-600">{featuredCourse?.summary ?? home.content}</p>
               <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs sm:gap-3 sm:text-sm">
                 <div className="rounded-2xl bg-slate-50 p-3 sm:p-4">
-                  <strong className="block text-xl text-slate-950 sm:text-2xl">{featuredDesignedLessonCount}</strong>节完整设计
+                  <strong className="block text-xl text-slate-950 sm:text-2xl">{featuredCourse?.lessonCount ?? 8}</strong>课时
                 </div>
                 <div className="rounded-2xl bg-slate-50 p-3 sm:p-4">
                   <strong className="block text-xl text-slate-950 sm:text-2xl">{featuredCourse?.validityDays ?? 365}</strong>天有效
@@ -67,11 +65,6 @@ export default async function Home() {
                   <strong className="block text-xl text-slate-950 sm:text-2xl">{global.ageRange}</strong>适合
                 </div>
               </div>
-              {featuredCourse?.slug === global.mainCourseSlug ? (
-                <p className="mt-4 rounded-2xl bg-cyan-50 p-3 text-xs leading-5 text-cyan-800">
-                  购买前看到的是完整8节课程路径；学习后台会显示当前已绑定视频、可立即播放的课时。
-                </p>
-              ) : null}
             </div>
           </div>
         </div>

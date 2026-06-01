@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getUserId } from "@/lib/auth/user";
 import { getPublishedCourseBySlug } from "@/lib/courses";
 import { formatMoney } from "@/lib/money";
-import { LESSON_CONTENT, formatTemplate } from "@/lib/site-content";
+import { formatTemplate } from "@/lib/site-content";
 import { getSiteSettings } from "@/lib/site-settings";
 
 type CourseDetailPageProps = {
@@ -29,8 +29,6 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
   const global = settings.global;
   const salePrice = formatMoney(course.priceCents, global.currencyPrefix);
   const regularPrice = formatMoney(course.regularPriceCents, global.currencyPrefix);
-  const isMainCourse = course.slug === global.mainCourseSlug;
-  const designedLessonCount = isMainCourse ? LESSON_CONTENT.length : course.lessonCount;
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -50,82 +48,10 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                 <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">{item}</span>
               ))}
             </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              <StatCard label="课程设计" value={isMainCourse ? `完整 ${designedLessonCount} 节` : `${designedLessonCount} 节`} />
-              <StatCard label="当前可播放" value={`${course.lessonCount} 节`} />
-              <StatCard label="服务形式" value={global.serviceModel} />
-            </div>
             </div>
           </div>
-          {isMainCourse ? (
-            <>
-              <div className="rounded-2xl bg-cyan-50 p-5 ring-1 ring-cyan-100 sm:rounded-3xl sm:p-8">
-                <p className="text-sm font-medium text-cyan-700">课时口径说明</p>
-                <h2 className="mt-2 text-xl font-semibold text-slate-950 sm:text-2xl">{detail.pathTitle}</h2>
-                <p className="mt-4 leading-7 text-slate-700">{detail.pathIntro}</p>
-              </div>
-              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-                <p className="text-sm font-medium text-emerald-700">最终作品</p>
-                <h2 className="mt-2 text-2xl font-semibold text-slate-950">{detail.projectDemoTitle}</h2>
-                <p className="mt-2 text-base font-medium text-slate-700">{detail.projectDemoSubtitle}</p>
-                <p className="mt-4 leading-7 text-slate-600">{detail.projectDemoDescription}</p>
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  {detail.projectDemoItems.map((item) => (
-                    <div key={item.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-                      <h3 className="font-semibold text-slate-950">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
-                    </div>
-                  ))}
-                </div>
-                <a href={detail.demoCtaHref} className="mt-6 inline-flex rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800">
-                  {detail.demoCtaLabel}
-                </a>
-              </div>
-              <div className="rounded-2xl bg-slate-950 p-5 text-white shadow-sm sm:rounded-3xl sm:p-8">
-                <p className="text-sm text-emerald-200">试听入口</p>
-                <h2 className="mt-2 text-2xl font-semibold">{detail.trialTitle}</h2>
-                <p className="mt-2 text-sm font-medium text-cyan-100">{detail.trialSubtitle}</p>
-                <p className="mt-4 leading-7 text-slate-300">{detail.trialDescription}</p>
-                <ul className="mt-5 grid gap-3">
-                  {detail.trialItems.map((item) => (
-                    <li key={item} className="rounded-2xl bg-white/10 p-4 text-sm leading-6 text-slate-100">{item}</li>
-                  ))}
-                </ul>
-                <a href={detail.trialCtaHref} className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-slate-100">
-                  {detail.trialCtaLabel}
-                </a>
-              </div>
-              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-                <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.pathTitle}</h2>
-                <p className="mt-4 leading-7 text-slate-600">{detail.pathIntro}</p>
-                <div className="mt-6 grid gap-4">
-                  {detail.lessonPlan.map((lesson, index) => (
-                    <article key={lesson.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100 sm:p-5">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-950 text-sm font-semibold text-white">{index + 1}</span>
-                        <div className="min-w-0">
-                          <h3 className="font-semibold text-slate-950">{lesson.title}</h3>
-                          <div className="mt-3 grid gap-3 text-sm leading-6 text-slate-600 md:grid-cols-2">
-                            <p><strong className="text-slate-950">目标：</strong>{lesson.goal}</p>
-                            <p><strong className="text-slate-950">产出物：</strong>{lesson.output}</p>
-                            <p><strong className="text-slate-950">孩子要做：</strong>{lesson.studentAction}</p>
-                            <p><strong className="text-slate-950">家长配合：</strong>{lesson.parentSupport}</p>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </>
-          ) : null}
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
             <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.outlineTitle}</h2>
-            {isMainCourse ? (
-              <p className="mt-3 text-sm leading-6 text-slate-500">
-                这里展示的是当前已上传并绑定视频、可立即播放的课时；完整8节学习路径见上方。
-              </p>
-            ) : null}
             <div className="mt-6 divide-y divide-slate-100">
               {course.lessons.map((lesson, index) => (
                 <div key={lesson.id} className="flex items-center gap-4 py-4">
@@ -146,12 +72,6 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
             <ContentSection title={detail.notForTitle} items={detail.notFor} />
           </div>
           <ContentSection title={detail.highlightsTitle} items={detail.highlights} />
-          {isMainCourse ? (
-            <>
-              <TextItemsSection title={detail.qaTitle} description={detail.qaDescription} items={detail.qaItems} />
-              <TextItemsSection title={detail.trustTitle} items={detail.trustItems} />
-            </>
-          ) : null}
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
             <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.requirementsTitle}</h2>
             <p className="mt-4 leading-7 text-slate-600">{detail.requirements}</p>
@@ -183,7 +103,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
           <dl className="mt-6 space-y-3 text-sm text-slate-600">
             <div className="flex justify-between gap-4">
               <dt>{detail.lessonCountLabel}</dt>
-              <dd className="text-right font-medium text-slate-950">{isMainCourse ? `完整 ${designedLessonCount} 节 / 当前可播放 ${course.lessonCount} 节` : `${course.lessonCount} ${global.lessonCountUnitLabel}`}</dd>
+              <dd className="font-medium text-slate-950">{course.lessonCount} {global.lessonCountUnitLabel}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt>{detail.watchMethodLabel}</dt>
@@ -219,32 +139,6 @@ function ContentSection({ title, items }: { title: string; items: readonly strin
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function TextItemsSection({ title, description, items }: { title: string; description?: string; items: readonly { title: string; description: string }[] }) {
-  return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-      <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{title}</h2>
-      {description ? <p className="mt-4 leading-7 text-slate-600">{description}</p> : null}
-      <div className="mt-5 grid gap-3 md:grid-cols-2">
-        {items.map((item) => (
-          <div key={item.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-            <h3 className="font-semibold text-slate-950">{item.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{item.description}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-semibold text-slate-950">{value}</p>
     </div>
   );
 }

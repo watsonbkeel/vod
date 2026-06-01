@@ -36,9 +36,6 @@ export default async function CoursesPage() {
           <p className="text-sm leading-6 text-slate-300">{formatTemplate(settings.courses.promoText, templateValues)}</p>
           <p className="text-sm leading-6 text-slate-300">{formatTemplate(settings.courses.promoServiceText, templateValues)}</p>
         </div>
-        <div className="mt-4 rounded-2xl bg-cyan-50 p-5 text-sm leading-6 text-cyan-900 ring-1 ring-cyan-100">
-          <strong>试听课说明：</strong>试听课会作为单独课程上架，价格 HK$9.9。它不是把完整课拆散销售，而是帮助家长先判断孩子是否能跟上、是否喜欢这种项目式学习。
-        </div>
         <div className="mt-10 grid gap-6 md:grid-cols-2">
           {courses.map((course) => (
             <CourseCard key={course.slug} course={course} settings={settings} />
