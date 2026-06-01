@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { formatTemplate } from "@/lib/site-content";
+import { LESSON_CONTENT, formatTemplate } from "@/lib/site-content";
 import { formatMoney } from "@/lib/money";
 import type { SiteConfig } from "@/lib/site-settings";
 
@@ -21,6 +21,8 @@ export function CourseCard({ course, settings }: { course: CourseCardData; setti
   const hasPromotion = course.regularPriceCents > course.priceCents;
   const salePrice = formatMoney(course.priceCents, settings.global.currencyPrefix);
   const regularPrice = formatMoney(course.regularPriceCents, settings.global.currencyPrefix);
+  const isMainCourse = course.slug === settings.global.mainCourseSlug;
+  const designedLessonCount = isMainCourse ? LESSON_CONTENT.length : course.lessonCount;
 
   return (
     <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
@@ -39,9 +41,14 @@ export function CourseCard({ course, settings }: { course: CourseCardData; setti
           <p className="mt-2 text-sm leading-6 text-slate-600">{course.summary}</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
-          <span>{course.lessonCount} {settings.global.lessonCountUnitLabel}</span>
+          <span>{isMainCourse ? `完整 ${designedLessonCount} 节课程设计` : `${course.lessonCount} ${settings.global.lessonCountUnitLabel}`}</span>
           <span>{settings.global.validityLabelPrefix} {course.validity}</span>
         </div>
+        {isMainCourse ? (
+          <p className="rounded-2xl bg-cyan-50 p-3 text-xs leading-5 text-cyan-800">
+            学习后台会显示当前已绑定视频、可立即播放的课时；完整课程按8节路径交付。
+          </p>
+        ) : null}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {hasPromotion ? <p className="text-xs text-slate-400 line-through">{settings.home.regularPriceBadgeLabel} {regularPrice}</p> : null}

@@ -180,6 +180,17 @@ export default async function AdminContentPage() {
         <Section title="课程详情">
           <div className="grid gap-4 lg:grid-cols-2">
             <TextInput label="详情页标签" name="courseDetail.eyebrow" value={config.courseDetail.eyebrow} />
+            <TextInput label="最终作品标题" name="courseDetail.projectDemoTitle" value={config.courseDetail.projectDemoTitle} />
+            <TextInput label="最终作品副标题" name="courseDetail.projectDemoSubtitle" value={config.courseDetail.projectDemoSubtitle} />
+            <TextInput label="最终作品 CTA" name="courseDetail.demoCtaLabel" value={config.courseDetail.demoCtaLabel} />
+            <TextInput label="最终作品 CTA 链接" name="courseDetail.demoCtaHref" value={config.courseDetail.demoCtaHref} />
+            <TextInput label="试听标题" name="courseDetail.trialTitle" value={config.courseDetail.trialTitle} />
+            <TextInput label="试听副标题" name="courseDetail.trialSubtitle" value={config.courseDetail.trialSubtitle} />
+            <TextInput label="试听 CTA" name="courseDetail.trialCtaLabel" value={config.courseDetail.trialCtaLabel} />
+            <TextInput label="试听 CTA 链接" name="courseDetail.trialCtaHref" value={config.courseDetail.trialCtaHref} />
+            <TextInput label="学习路径标题" name="courseDetail.pathTitle" value={config.courseDetail.pathTitle} />
+            <TextInput label="直播答疑标题" name="courseDetail.qaTitle" value={config.courseDetail.qaTitle} />
+            <TextInput label="信任背书标题" name="courseDetail.trustTitle" value={config.courseDetail.trustTitle} />
             <TextInput label="大纲标题" name="courseDetail.outlineTitle" value={config.courseDetail.outlineTitle} />
             <TextInput label="无简介时默认课时说明" name="courseDetail.emptyLessonSummary" value={config.courseDetail.emptyLessonSummary} />
             <TextInput label="学完获得标题" name="courseDetail.outcomesTitle" value={config.courseDetail.outcomesTitle} />
@@ -192,6 +203,12 @@ export default async function AdminContentPage() {
             <TextInput label="FAQ 标题" name="courseDetail.faqTitle" value={config.courseDetail.faqTitle} />
           </div>
           <ListArea label="详情页标签 badges" name="courseDetail.badges" value={config.courseDetail.badges} />
+          <TextArea label="最终作品说明" name="courseDetail.projectDemoDescription" value={config.courseDetail.projectDemoDescription} rows={5} />
+          <TextArea label="试听说明" name="courseDetail.trialDescription" value={config.courseDetail.trialDescription} rows={5} />
+          <ListArea label="试听要点" name="courseDetail.trialItems" value={config.courseDetail.trialItems} />
+          <TextArea label="学习路径说明" name="courseDetail.pathIntro" value={config.courseDetail.pathIntro} rows={5} />
+          <TextArea label="直播答疑说明" name="courseDetail.qaDescription" value={config.courseDetail.qaDescription} rows={5} />
+          <ListArea label="内部诊断要点" name="courseDetail.diagnosticItems" value={config.courseDetail.diagnosticItems} rows={4} />
           <ListArea label="学完获得" name="courseDetail.outcomes" value={config.courseDetail.outcomes} rows={7} />
           <ListArea label="适合人群" name="courseDetail.audience" value={config.courseDetail.audience} />
           <ListArea label="不适合人群" name="courseDetail.notFor" value={config.courseDetail.notFor} />

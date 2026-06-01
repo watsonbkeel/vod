@@ -20,6 +20,14 @@ const mediaReportSchema = z.object({
   summary: z.string(),
 });
 
+const lessonPlanItemSchema = z.object({
+  title: z.string(),
+  goal: z.string(),
+  output: z.string(),
+  studentAction: z.string(),
+  parentSupport: z.string(),
+});
+
 const siteConfigSchema = z.object({
   global: z.object({
     name: z.string(),
@@ -164,6 +172,26 @@ const siteConfigSchema = z.object({
   courseDetail: z.object({
     eyebrow: z.string(),
     badges: z.array(z.string()),
+    diagnosticTitle: z.string(),
+    diagnosticItems: z.array(z.string()),
+    projectDemoTitle: z.string(),
+    projectDemoSubtitle: z.string(),
+    projectDemoDescription: z.string(),
+    projectDemoItems: z.array(textItemSchema),
+    demoCtaLabel: z.string(),
+    demoCtaHref: z.string(),
+    trialTitle: z.string(),
+    trialSubtitle: z.string(),
+    trialDescription: z.string(),
+    trialItems: z.array(z.string()),
+    trialCtaLabel: z.string(),
+    trialCtaHref: z.string(),
+    pathTitle: z.string(),
+    pathIntro: z.string(),
+    lessonPlan: z.array(lessonPlanItemSchema),
+    qaTitle: z.string(),
+    qaDescription: z.string(),
+    qaItems: z.array(textItemSchema),
     outlineTitle: z.string(),
     emptyLessonSummary: z.string(),
     outcomesTitle: z.string(),
@@ -174,6 +202,8 @@ const siteConfigSchema = z.object({
     notFor: z.array(z.string()),
     highlightsTitle: z.string(),
     highlights: z.array(z.string()),
+    trustTitle: z.string(),
+    trustItems: z.array(textItemSchema),
     requirementsTitle: z.string(),
     requirements: z.string(),
     purchaseNotesTitle: z.string(),
@@ -197,31 +227,91 @@ const siteConfigSchema = z.object({
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 
 const LEGACY_PROMO_TEXT = "早鸟价 {price} 元，正价 {regularPrice} 元。购买后 {validityDays} 天内可反复观看。";
+const LEGACY_HOME_TITLE = "用AI做出真实小程序 让孩子变成创造者";
+const LEGACY_HOME_CONTENT = "前腾讯AI产品专家 Watson 老师设计，带9-15岁孩子从0到1完成微信小程序作品。课程不只教代码，更训练产品思维、AI协作、隐私责任和项目展示。孩子将围绕“班级情绪日记本”完成一个能演示、能复盘的真实项目，把屏幕时间转化为创造力训练。";
+const LEGACY_COURSES_TITLE = "用AI做真实小程序，培养面向未来的创造力";
 
 function cloneDefaultConfig(): SiteConfig {
   return siteConfigSchema.parse(DEFAULT_SITE_CONFIG);
 }
 
-function applyCurrencyDefaults(config: SiteConfig): SiteConfig {
-  if (process.env.WEIFUTONG_CURRENCY?.toUpperCase() !== "HKD") {
-    return config;
-  }
+function upgradeLegacyMarketingCopy(config: SiteConfig): SiteConfig {
+  const defaults = cloneDefaultConfig();
 
   return {
     ...config,
-    global: {
-      ...config.global,
-      currencyPrefix: config.global.currencyPrefix === "¥" || config.global.currencyPrefix === "￥" ? "HK$" : config.global.currencyPrefix,
-      courseCardRegularPriceUnit: config.global.courseCardRegularPriceUnit === "元" ? "" : config.global.courseCardRegularPriceUnit,
+    home: {
+      ...config.home,
+      title: config.home.title === LEGACY_HOME_TITLE ? defaults.home.title : config.home.title,
+      content: config.home.content === LEGACY_HOME_CONTENT ? defaults.home.content : config.home.content,
+      eyebrow: config.home.eyebrow === "AI时代 · 产品思维 · 真实作品" ? defaults.home.eyebrow : config.home.eyebrow,
+      primaryCtaLabel: config.home.primaryCtaLabel === "查看课程" ? "先看课程与试听" : config.home.primaryCtaLabel,
+      secondaryCtaLabel: config.home.secondaryCtaLabel === "了解 Watson 老师" ? defaults.home.secondaryCtaLabel : config.home.secondaryCtaLabel,
+      secondaryCtaHref: config.home.secondaryCtaHref === "/about" ? defaults.home.secondaryCtaHref : config.home.secondaryCtaHref,
+      features: config.home.features.map((feature) => feature.title).join("|") === "真实作品|产品思维|AI协作" ? defaults.home.features : config.home.features,
+      audience: config.home.audience === "适合9-15岁、对编程、AI、微信小程序或创造作品感兴趣的孩子。零基础可学，但需要愿意动手操作；建议准备一台 Windows 或 Mac 电脑，以及一部安装微信的手机。"
+        ? defaults.home.audience
+        : config.home.audience,
+      notAudience: config.home.notAudience === "不适合只想速成拿证书、完全不愿意动手、或期待一两节课学会所有编程的学习目标。课程更适合希望孩子获得逻辑拆解、产品表达、AI协作、项目展示和真实作品经验的家庭。"
+        ? defaults.home.notAudience
+        : config.home.notAudience,
     },
     courses: {
       ...config.courses,
-      promoText: config.courses.promoText === LEGACY_PROMO_TEXT ? DEFAULT_SITE_CONFIG.courses.promoText : config.courses.promoText,
+      title: config.courses.title === LEGACY_COURSES_TITLE ? defaults.courses.title : config.courses.title,
+      content: config.courses.content === "这里的课程围绕真实产品项目设计，适合9-15岁孩子在家长支持下学习。每门课都回答三个问题：孩子要做出什么作品，过程中学会哪些能力，最后如何展示和复盘。"
+        ? defaults.courses.content
+        : config.courses.content,
+      promoEyebrow: config.courses.promoEyebrow === "当前主推" ? defaults.courses.promoEyebrow : config.courses.promoEyebrow,
+      promoText: config.courses.promoText === LEGACY_PROMO_TEXT || config.courses.promoText === "{promoLabel} {price}，原价 {regularPrice}。购买后 {validityDays} 天内可反复观看。"
+        ? defaults.courses.promoText
+        : config.courses.promoText,
+      promoServiceText: config.courses.promoServiceText === "{serviceModel}。直播答疑用于解答问题和补充进阶技巧，具体安排以购买后通知为准。"
+        ? defaults.courses.promoServiceText
+        : config.courses.promoServiceText,
     },
     courseDetail: {
       ...config.courseDetail,
-      priceLabel: config.courseDetail.priceLabel === "早鸟价" ? DEFAULT_SITE_CONFIG.courseDetail.priceLabel : config.courseDetail.priceLabel,
-      regularPriceLabel: config.courseDetail.regularPriceLabel === "正价" ? DEFAULT_SITE_CONFIG.courseDetail.regularPriceLabel : config.courseDetail.regularPriceLabel,
+      badges: config.courseDetail.badges.includes("完整8节课") ? config.courseDetail.badges : defaults.courseDetail.badges,
+      outlineTitle: config.courseDetail.outlineTitle === "课程大纲" ? defaults.courseDetail.outlineTitle : config.courseDetail.outlineTitle,
+      sidebarNote: config.courseDetail.sidebarNote === "当前仅展示已上传并可播放的课时。新课时完成视频绑定后会自动进入课程目录。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}"
+        ? defaults.courseDetail.sidebarNote
+        : config.courseDetail.sidebarNote,
+      faq: config.courseDetail.faq.length < defaults.courseDetail.faq.length ? defaults.courseDetail.faq : config.courseDetail.faq,
+    },
+    global: {
+      ...config.global,
+      serviceModel: config.global.serviceModel === "纯录播点播 + 直播答疑" ? defaults.global.serviceModel : config.global.serviceModel,
+      purchaseHint: config.global.purchaseHint === "支付成功后自动开通课程权益。未观看付费课时前，7日内可按规则申请退款。"
+        ? "支付成功后自动开通课程权益。建议不确定时先购买 HK$9.9 试听课；完整课未观看付费课时前，7日内可按规则申请退款。"
+        : config.global.purchaseHint,
+      courseCardCtaLabel: config.global.courseCardCtaLabel === "查看详情" ? "查看详情 / 购买" : config.global.courseCardCtaLabel,
+    },
+  };
+}
+
+function applyCurrencyDefaults(config: SiteConfig): SiteConfig {
+  const upgradedConfig = upgradeLegacyMarketingCopy(config);
+
+  if (process.env.WEIFUTONG_CURRENCY?.toUpperCase() !== "HKD") {
+    return upgradedConfig;
+  }
+
+  return {
+    ...upgradedConfig,
+    global: {
+      ...upgradedConfig.global,
+      currencyPrefix: upgradedConfig.global.currencyPrefix === "¥" || upgradedConfig.global.currencyPrefix === "￥" ? "HK$" : upgradedConfig.global.currencyPrefix,
+      courseCardRegularPriceUnit: upgradedConfig.global.courseCardRegularPriceUnit === "元" ? "" : upgradedConfig.global.courseCardRegularPriceUnit,
+    },
+    courses: {
+      ...upgradedConfig.courses,
+      promoText: upgradedConfig.courses.promoText === LEGACY_PROMO_TEXT ? DEFAULT_SITE_CONFIG.courses.promoText : upgradedConfig.courses.promoText,
+    },
+    courseDetail: {
+      ...upgradedConfig.courseDetail,
+      priceLabel: upgradedConfig.courseDetail.priceLabel === "早鸟价" ? DEFAULT_SITE_CONFIG.courseDetail.priceLabel : upgradedConfig.courseDetail.priceLabel,
+      regularPriceLabel: upgradedConfig.courseDetail.regularPriceLabel === "正价" ? DEFAULT_SITE_CONFIG.courseDetail.regularPriceLabel : upgradedConfig.courseDetail.regularPriceLabel,
     },
   };
 }
