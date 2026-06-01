@@ -24,6 +24,14 @@ export default async function AboutPage() {
               <Image src={about.certificateImage} alt={about.certificateAlt} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
             </div>
           </div>
+          <div className="rounded-2xl bg-slate-950 p-5 text-white sm:rounded-3xl sm:p-6">
+            <p className="text-sm text-emerald-200">{about.serviceLabel}</p>
+            <div className="mt-4 grid gap-3">
+              {about.serviceSteps.map((item) => (
+                <div key={item} className="rounded-2xl bg-white/10 p-4 text-sm leading-6 text-slate-100">{item}</div>
+              ))}
+            </div>
+          </div>
         </div>
         <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-12">
           <p className="text-sm font-medium text-emerald-700">{about.eyebrow}</p>
@@ -64,14 +72,6 @@ export default async function AboutPage() {
                     查看原文
                   </a>
                 </article>
-              ))}
-            </div>
-          </div>
-          <div className="mt-8 rounded-2xl bg-slate-950 p-5 text-white sm:mt-10 sm:rounded-3xl sm:p-6">
-            <p className="text-sm text-emerald-200">{about.serviceLabel}</p>
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              {about.serviceSteps.map((item) => (
-                <div key={item} className="rounded-2xl bg-white/10 p-4 text-sm text-slate-100">{item}</div>
               ))}
             </div>
           </div>
