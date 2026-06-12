@@ -22,23 +22,30 @@ export default async function Home() {
     <main className="min-h-screen bg-slate-50 text-slate-950">
       <SiteHeader />
       <section className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-18">
-        <div className="flex flex-col justify-center">
-          <span className="mb-4 w-fit rounded-full bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 ring-1 ring-emerald-100 sm:mb-5">
+        <div className="flex flex-col justify-start">
+          <span className="mb-3 w-fit rounded-full bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 ring-1 ring-emerald-100 sm:mb-4">
             {home.eyebrow}
           </span>
-          <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-6xl">
+          <h1 className="max-w-3xl text-3xl font-bold leading-[1.08] tracking-tight text-slate-950 sm:text-6xl sm:leading-[1.05]">
             {home.title}
           </h1>
-          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:mt-6 sm:text-lg sm:leading-8">
+          <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:mt-5 sm:text-lg sm:leading-8">
             {home.content}
           </p>
-          <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row">
             <Link href={home.primaryCtaHref} className="rounded-full bg-slate-950 px-6 py-3 text-center font-medium text-white hover:bg-slate-800">
               {home.primaryCtaLabel}
             </Link>
             <Link href={home.secondaryCtaHref} className="rounded-full border border-slate-300 px-6 py-3 text-center font-medium text-slate-700 hover:border-slate-950 hover:text-slate-950">
               {home.secondaryCtaLabel}
             </Link>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-500">
+            {home.trustBadges.map((badge) => (
+              <span key={badge} className="rounded-full bg-white px-3 py-1 ring-1 ring-slate-200">
+                {badge}
+              </span>
+            ))}
           </div>
         </div>
         <div className="grid gap-4">
@@ -77,6 +84,31 @@ export default async function Home() {
           ))}
         </div>
       </section>
+      <section id="student-works" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-sm font-medium text-cyan-700">{home.studentWorksEyebrow}</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{home.studentWorksTitle}</h2>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{home.studentWorksIntro}</p>
+          </div>
+          <Link href={home.studentWorksCtaHref} className="w-fit rounded-full bg-slate-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800">
+            {home.studentWorksCtaLabel}
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {home.studentWorks.map((work) => (
+            <article key={work.title} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+              <div className="relative aspect-[894/1116] bg-slate-100">
+                <Image src={work.image} alt={work.imageAlt} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+              </div>
+              <div className="p-4">
+                <h3 className="font-semibold text-slate-950">{work.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{work.description}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
         <div className="grid gap-4 rounded-3xl bg-slate-950 p-6 text-white md:grid-cols-3 md:p-8">
           <div>
@@ -104,6 +136,17 @@ export default async function Home() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
+      <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <div className="grid gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+          <div>
+            <p className="text-sm font-medium text-orange-700">{home.trialNoticeTitle}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{home.trialNoticeText}</p>
+          </div>
+          <Link href={home.trialNoticeCtaHref} className="rounded-full border border-slate-300 px-5 py-2.5 text-center text-sm font-medium text-slate-700 transition hover:border-slate-950 hover:text-slate-950">
+            {home.trialNoticeCtaLabel}
+          </Link>
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">

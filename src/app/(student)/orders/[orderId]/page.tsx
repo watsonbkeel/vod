@@ -24,10 +24,6 @@ export default async function OrderPage({ params }: { params: Promise<{ orderId:
   }
 
   const currentOrder = await closeExpiredOrder(order);
-  if (currentOrder.channel !== "alipay") {
-    notFound();
-  }
-
   const settings = await getSiteSettings();
 
   return (

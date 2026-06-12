@@ -2,6 +2,7 @@
 
 # local Claude session files
 .claude/
+.omo/
 conversation-log.md
 
 /node_modules

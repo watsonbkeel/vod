@@ -4,10 +4,11 @@ import { AdminShell } from "@/components/admin-shell";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { CourseForm } from "@/components/course-form";
 import { LessonForm } from "@/components/lesson-form";
+import { LessonHomeworkForm } from "@/components/lesson-homework-form";
 import { LessonMediaForm } from "@/components/lesson-media-form";
 import { prisma } from "@/lib/db";
 import { getSiteSettings } from "@/lib/site-settings";
-import { createLesson, deleteLesson, updateCourse, updateLesson } from "../../actions";
+import { createLesson, deleteLesson, deleteLessonHomework, saveLessonHomework, updateCourse, updateLesson } from "../../actions";
 
 type EditCoursePageProps = {
   params: Promise<{ courseId: string }>;
@@ -20,7 +21,7 @@ export default async function EditCoursePage({ params }: EditCoursePageProps) {
   const [course, settings] = await Promise.all([
     prisma.course.findUnique({
       where: { id: courseId },
-      include: { lessons: { include: { mediaAsset: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
+      include: { lessons: { include: { mediaAsset: true, homework: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
     }),
     getSiteSettings(),
   ]);
@@ -67,7 +68,30 @@ export default async function EditCoursePage({ params }: EditCoursePageProps) {
                       </form>
                     </div>
                     <LessonForm action={updateLesson.bind(null, course.id, lesson.id)} lesson={lesson} submitLabel="保存课时" />
-                    <LessonMediaForm courseId={course.id} lessonId={lesson.id} />
+                    <LessonMediaForm
+                      courseId={course.id}
+                      lessonId={lesson.id}
+                      courseTitle={course.title}
+                      lessonTitle={lesson.title}
+                      lessonSortOrder={lesson.sortOrder}
+                      currentMedia={
+                        lesson.mediaAsset
+                          ? {
+                              id: lesson.mediaAsset.id,
+                              filename: lesson.mediaAsset.filename,
+                              objectKey: lesson.mediaAsset.objectKey,
+                              processingStatus: lesson.mediaAsset.processingStatus,
+                              playMp4ObjectKey: lesson.mediaAsset.playMp4ObjectKey,
+                              processingError: lesson.mediaAsset.processingError,
+                            }
+                          : null
+                      }
+                    />
+                    <LessonHomeworkForm
+                      homework={lesson.homework}
+                      saveAction={saveLessonHomework.bind(null, course.id, lesson.id)}
+                      deleteAction={deleteLessonHomework.bind(null, course.id, lesson.id)}
+                    />
                   </div>
                 ))
               )}

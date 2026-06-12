@@ -5,6 +5,7 @@ import { PurchaseBox } from "@/components/purchase-box";
 import { SiteHeader } from "@/components/site-header";
 import { getUserId } from "@/lib/auth/user";
 import { getPublishedCourseBySlug } from "@/lib/courses";
+import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { formatTemplate } from "@/lib/site-content";
 import { getSiteSettings } from "@/lib/site-settings";
@@ -25,6 +26,21 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
   if (!course) {
     notFound();
   }
+
+  const now = new Date();
+  const entitlement = userId
+    ? await prisma.courseEntitlement.findFirst({
+        where: {
+          userId,
+          courseId: course.id,
+          status: "active",
+          startsAt: { lte: now },
+          expiresAt: { gt: now },
+        },
+        select: { id: true },
+      })
+    : null;
+
   const detail = settings.courseDetail;
   const global = settings.global;
   const salePrice = formatMoney(course.priceCents, global.currencyPrefix);
@@ -50,8 +66,31 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
             </div>
             </div>
           </div>
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+          <div id="course-plan" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
             <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.outlineTitle}</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">{detail.outlineIntro}</p>
+            <div className="mt-6 grid gap-4">
+              {detail.plannedLessons.map((lesson, index) => (
+                <article key={lesson.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
+                  <div className="flex gap-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-600 ring-1 ring-slate-200">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold text-slate-950">{lesson.title}</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{lesson.summary}</p>
+                      <p className="mt-3 text-sm leading-6 text-slate-500">
+                        <span className="font-medium text-slate-700">{detail.lessonDeliverableLabel}：</span>
+                        {lesson.deliverable}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+            <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.playableOutlineTitle}</h2>
             <div className="mt-6 divide-y divide-slate-100">
               {course.lessons.map((lesson, index) => (
                 <div key={lesson.id} className="flex items-center gap-4 py-4">
@@ -64,6 +103,9 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                   </div>
                 </div>
               ))}
+              {course.lessons.length === 0 ? (
+                <p className="py-4 text-sm leading-6 text-slate-500">{detail.emptyLessonSummary}</p>
+              ) : null}
             </div>
           </div>
           <ContentSection title={detail.outcomesTitle} items={detail.outcomes} />
@@ -103,7 +145,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
           <dl className="mt-6 space-y-3 text-sm text-slate-600">
             <div className="flex justify-between gap-4">
               <dt>{detail.lessonCountLabel}</dt>
-              <dd className="font-medium text-slate-950">{course.lessonCount} {global.lessonCountUnitLabel}</dd>
+              <dd className="font-medium text-slate-950">{course.lessonCount} {global.myCoursesPlayableLessonUnit}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt>{detail.watchMethodLabel}</dt>
@@ -121,7 +163,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
           <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">
             {formatTemplate(detail.sidebarNote, { supportEmail: global.supportEmail })}
           </div>
-          <PurchaseBox courseId={course.id} signedIn={Boolean(userId)} settings={settings.global} />
+          <PurchaseBox courseId={course.id} signedIn={Boolean(userId)} purchased={Boolean(entitlement)} settings={settings.global} />
         </aside>
       </section>
     </main>

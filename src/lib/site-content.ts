@@ -34,9 +34,9 @@ export const MAIN_COURSE = {
 
 export const HOME_CONTENT = {
   eyebrow: "AI时代 · 产品思维 · 真实作品",
-  title: "用AI做出真实小程序，让孩子成为创造者而非消费者",
+  title: "8节课，让9-15岁孩子用AI做出真实微信小程序",
   description:
-    "前腾讯AI产品专家 Watson 老师设计，带9-15岁孩子从0到1完成微信小程序作品。课程不只教代码，更训练产品思维、AI协作、隐私责任和项目展示。孩子将围绕“班级情绪日记本”完成一个能演示、能复盘的真实项目，把屏幕时间转化为创造力训练。",
+    "前腾讯AI产品专家 Watson 老师亲授，不只教代码，更教产品思维、AI协作和项目展示。孩子会围绕“班级情绪日记本”完成一个能演示、能复盘的小程序，把屏幕时间转化为创造力训练。",
   features: [
     {
       title: "真实作品",
@@ -57,6 +57,33 @@ export const HOME_CONTENT = {
   notAudience:
     "不适合只想速成拿证书、完全不愿意动手、或期待一两节课学会所有编程的学习目标。课程更适合希望孩子获得逻辑拆解、产品表达、AI协作、项目展示和真实作品经验的家庭。",
 } as const;
+
+export const STUDENT_WORKS = [
+  {
+    title: "单词好简单",
+    description: "围绕英语单词学习设计的练习型小程序，帮助孩子把学习任务拆成可操作的功能。",
+    image: "/assets/images/student-works/word-easy.png",
+    imageAlt: "学生作品单词好简单小程序二维码",
+  },
+  {
+    title: "AI编程教育塔防小程序",
+    description: "把游戏机制和编程学习结合起来，让作品既能被体验，也能讲清楚规则和交互。",
+    image: "/assets/images/student-works/tower-defense.png",
+    imageAlt: "学生作品AI编程教育塔防小程序二维码",
+  },
+  {
+    title: "AI暖心留声机",
+    description: "面向情绪表达和留言场景的小程序，体现孩子对用户、内容和交互反馈的理解。",
+    image: "/assets/images/student-works/warm-voice.png",
+    imageAlt: "学生作品AI暖心留声机小程序二维码",
+  },
+  {
+    title: "Class Diary",
+    description: "班级日记方向的作品，用真实校园场景串起页面、内容提交、展示和复盘表达。",
+    image: "/assets/images/student-works/class-diary.png",
+    imageAlt: "学生作品Class Diary小程序二维码",
+  },
+] as const;
 
 export const TEACHER_CONTENT = {
   title: "用产品思维教编程，让孩子成为AI时代的创造者",
@@ -126,6 +153,48 @@ export const TEACHER_CONTENT = {
 } as const;
 
 export const COURSE_DETAIL_CONTENT = {
+  plannedLessons: [
+    {
+      title: "第1课：产品设计 - 想清楚再动手",
+      summary: "认识小程序和班级日记场景，先判断给谁用、解决什么问题、第一版先做什么。",
+      deliverable: "完成产品目标卡和首页草图。",
+    },
+    {
+      title: "第2课：小程序基础 - 第一个页面",
+      summary: "认识 WXML、WXSS、JS、JSON 的分工，完成第一个能在手机预览的页面。",
+      deliverable: "做出日记本首页并扫码预览。",
+    },
+    {
+      title: "第3课：账号、班级与数据流",
+      summary: "理解小程序不是孤岛，认识 API、服务器、数据库、token 和班级空间。",
+      deliverable: "跑通注册登录、创建班级和加入班级流程。",
+    },
+    {
+      title: "第4课：发布班级日记",
+      summary: "学习表单输入、匿名开关、内容校验和 loading 防重复提交。",
+      deliverable: "完成第一篇班级日记发布。",
+    },
+    {
+      title: "第5课：班级日记流与互动",
+      summary: "读取和展示日记列表，理解列表渲染、刷新、详情、点赞评论和举报隐藏。",
+      deliverable: "完成可浏览、可互动的日记流。",
+    },
+    {
+      title: "第6课：匿名显示与责任边界",
+      summary: "理解匿名不是没人负责，而是同学端匿名、管理端必要时可追溯。",
+      deliverable: "画出权限可见表，说明隐私边界。",
+    },
+    {
+      title: "第7课：管理员后台与服务端守门人",
+      summary: "学习管理员后台、成员管理、举报处理和服务端权限判断。",
+      deliverable: "完成后台管理和权限检查思路。",
+    },
+    {
+      title: "第8课：测试、发布与项目展示",
+      summary: "用不同角色测试项目，记录关键问题，准备 3 分钟项目展示。",
+      deliverable: "完成最终演示、复盘和下一步优化计划。",
+    },
+  ],
   outcomes: [
     "一个围绕“班级情绪日记本”的微信小程序项目作品，可用于演示与复盘。",
     "理解 WXML、WXSS、JS、JSON 各自负责什么，能读懂基础页面结构。",
@@ -182,7 +251,19 @@ export const COURSE_DETAIL_CONTENT = {
     },
     {
       question: "录播课和直播答疑是什么关系？",
-      answer: "录播课是主要学习内容，孩子可按自己的节奏学习；直播答疑用于解答问题、点评思路和补充进阶技巧。具体安排以购买后通知为准。",
+      answer: "录播课是主要学习内容，孩子可按自己的节奏学习；直播答疑用于解答问题、点评思路和补充进阶技巧。具体安排以购买后通知为准，页面不会把未确定的答疑时间写成固定承诺。",
+    },
+    {
+      question: "页面说8节课，为什么有时只看到部分可播放课时？",
+      answer: "8节课是完整课程规划。课程目录会按已上传并可播放的视频实时展示，未绑定完成的视频不会提前计入可播放课时，避免家长购买前误以为所有视频都已经上线。",
+    },
+    {
+      question: "孩子需要家长陪同吗？",
+      answer: "12岁以上、电脑操作熟练的孩子通常可以自主学习；9-11岁孩子建议家长在前1-2节课协助安装软件、登录账号和完成环境配置。后续学习重点是孩子自己动手。",
+    },
+    {
+      question: "课程会承诺竞赛、升学或考级结果吗？",
+      answer: "不会。课程目标是让孩子完成一个真实项目，建立产品思维、AI协作、编程理解和表达展示能力；不承诺竞赛获奖、升学录取或达到某个编程等级。",
     },
   ],
 } as const;
@@ -306,13 +387,15 @@ export const DEFAULT_SITE_CONFIG = {
     validityLabelPrefix: "有效期",
     courseCardRegularPriceUnit: "",
     purchasePaymentLabel: "支付宝",
+    wechatPaymentLabel: "微信支付",
     purchaseLoadingLabel: "正在创建订单",
+    purchaseOwnedLabel: "已经购买",
     purchaseSignedInLabel: "立即购买",
     purchaseSignedOutLabel: "登录并购买",
     genericRequestError: "请求失败，请稍后再试",
     createOrderError: "创建订单失败，请稍后再试",
-    loginSuccessText: "登录成功，正在进入课程中心。",
-    registerSuccessText: "账号已创建，正在进入课程中心。",
+    loginSuccessText: "登录成功，正在进入网站。",
+    registerSuccessText: "账号已创建，正在返回首页。",
     loginErrorText: "登录失败",
     phoneLabel: "手机号",
     phonePlaceholder: "请输入手机号",
@@ -351,15 +434,26 @@ export const DEFAULT_SITE_CONFIG = {
     title: HOME_CONTENT.title,
     content: HOME_CONTENT.description,
     eyebrow: HOME_CONTENT.eyebrow,
-    primaryCtaLabel: "查看课程",
-    primaryCtaHref: "/courses",
-    secondaryCtaLabel: "了解 Watson 老师",
-    secondaryCtaHref: "/about",
+    primaryCtaLabel: "查看课程详情",
+    primaryCtaHref: `/courses/${MAIN_COURSE.slug}`,
+    secondaryCtaLabel: "查看学生作品",
+    secondaryCtaHref: "#student-works",
     features: HOME_CONTENT.features,
+    trustBadges: ["零基础可学", "真实作品可演示", "365天随时学", "录播点播 + 直播答疑"],
     heroImage: SITE_BRAND.coursePoster,
     heroImageAlt: "AI+小程序编程课推广图",
     earlyBirdBadgeLabel: "早鸟价",
     regularPriceBadgeLabel: "正价",
+    trialNoticeTitle: "免费试听内容准备中",
+    trialNoticeText: "你可以先查看课程大纲和学生作品，判断孩子是否适合这种项目制学习方式。",
+    trialNoticeCtaLabel: "先看课程大纲",
+    trialNoticeCtaHref: `/courses/${MAIN_COURSE.slug}#course-plan`,
+    studentWorksEyebrow: "学生作品",
+    studentWorksTitle: "先看看孩子能做出什么",
+    studentWorksIntro: "下面 4 个二维码作品来自学生实践成果。家长可以先看到真实作品形态，再判断课程是否值得投入。",
+    studentWorks: STUDENT_WORKS,
+    studentWorksCtaLabel: "查看这门课怎么学",
+    studentWorksCtaHref: `/courses/${MAIN_COURSE.slug}#course-plan`,
     audienceLabel: "适合谁",
     audienceTitle: HOME_CONTENT.audienceTitle,
     audience: HOME_CONTENT.audience,
@@ -408,8 +502,12 @@ export const DEFAULT_SITE_CONFIG = {
   courseDetail: {
     eyebrow: "AI编程项目课 · 真实小程序作品",
     badges: ["9-15岁", "零基础可学", "真实项目", "录播+直播答疑"],
-    outlineTitle: "课程大纲",
-    emptyLessonSummary: "付费后在有效期内观看完整视频。",
+    playableOutlineTitle: "当前可播放课时",
+    outlineTitle: "完整8节课学习路线",
+    outlineIntro: "完整课程按 8 节课设计，先从产品思维开始，再进入页面、数据、权限、隐私责任、测试发布和项目展示。已上传的视频会在购买后进入“我的课程”观看。",
+    emptyLessonSummary: "视频绑定完成后会进入可播放目录。",
+    lessonDeliverableLabel: "交付成果",
+    plannedLessons: COURSE_DETAIL_CONTENT.plannedLessons,
     outcomesTitle: "学完你将获得",
     outcomes: COURSE_DETAIL_CONTENT.outcomes,
     audienceTitle: "适合人群",
@@ -434,6 +532,6 @@ export const DEFAULT_SITE_CONFIG = {
     watchMethod: "PC / 手机 H5",
     serviceModelLabel: "服务形式",
     ageRangeLabel: "适合年龄",
-    sidebarNote: "当前仅展示已上传并可播放的课时。新课时完成视频绑定后会自动进入课程目录。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}",
+    sidebarNote: "这里的课时数量按已上传并可播放的视频实时统计；完整课程规划为8节课。新课时完成视频绑定后会自动进入课程目录。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}",
   },
 } as const;

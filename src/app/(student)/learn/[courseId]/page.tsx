@@ -35,6 +35,11 @@ export default async function LearnPage({ params }: { params: Promise<{ courseId
         orderBy: { sortOrder: "asc" },
         include: {
           lessonProgress: { where: { userId }, take: 1 },
+          homework: {
+            include: {
+              submissions: { where: { userId }, take: 1 },
+            },
+          },
         },
       },
     },
@@ -55,6 +60,7 @@ export default async function LearnPage({ params }: { params: Promise<{ courseId
           sortOrder: lesson.sortOrder,
           positionSec: lesson.lessonProgress[0]?.positionSec ?? 0,
           completed: lesson.lessonProgress[0]?.completed ?? false,
+          homeworkStatus: lesson.homework?.status === "published" ? (lesson.homework.submissions.length > 0 ? "submitted" : "pending") : "none",
         }))}
       />
     </main>

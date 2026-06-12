@@ -1,6 +1,7 @@
 import { AdminShell } from "@/components/admin-shell";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db";
+import type { ParsedHomeworkQuestion } from "@/lib/homework/markdown";
 
 function formatDuration(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -9,18 +10,38 @@ function formatDuration(seconds: number) {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
+function asAnswers(value: unknown) {
+  return Array.isArray(value) ? (value as Array<{ questionId: string; answer: string }>) : [];
+}
+
+function asQuestions(value: unknown) {
+  return Array.isArray(value) ? (value as ParsedHomeworkQuestion[]) : [];
+}
+
 export default async function AdminProgressPage() {
   await requireAdminSession();
 
-  const progressRecords = await prisma.lessonProgress.findMany({
-    orderBy: { lastWatchedAt: "desc" },
-    include: {
-      user: { select: { phone: true } },
-      course: { select: { title: true } },
-      lesson: { select: { title: true } },
-    },
-    take: 200,
-  });
+  const [progressRecords, homeworkSubmissions] = await Promise.all([
+    prisma.lessonProgress.findMany({
+      orderBy: { lastWatchedAt: "desc" },
+      include: {
+        user: { select: { phone: true } },
+        course: { select: { title: true } },
+        lesson: { select: { title: true } },
+      },
+      take: 200,
+    }),
+    prisma.lessonHomeworkSubmission.findMany({
+      orderBy: { updatedAt: "desc" },
+      include: {
+        user: { select: { phone: true } },
+        course: { select: { title: true } },
+        lesson: { select: { title: true } },
+        homework: { select: { title: true } },
+      },
+      take: 100,
+    }),
+  ]);
 
   const completedCount = progressRecords.filter((progress) => progress.completed).length;
 
@@ -36,8 +57,8 @@ export default async function AdminProgressPage() {
           <p className="mt-3 text-3xl font-semibold text-slate-950">{completedCount}</p>
         </div>
         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <p className="text-sm text-slate-500">最近记录</p>
-          <p className="mt-3 text-3xl font-semibold text-slate-950">最近 {Math.min(progressRecords.length, 200)} 条</p>
+          <p className="text-sm text-slate-500">作业提交</p>
+          <p className="mt-3 text-3xl font-semibold text-slate-950">{homeworkSubmissions.length}</p>
         </div>
       </div>
 
@@ -80,6 +101,55 @@ export default async function AdminProgressPage() {
                 </tbody>
               </table>
             </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-slate-500">查看学员提交的课后作业答案和学习心得，可用于后续家长推送或学生回顾。</p>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-500">{homeworkSubmissions.length} 条提交</span>
+        </div>
+        <div className="mt-6 grid gap-4">
+          {homeworkSubmissions.length === 0 ? (
+            <div className="rounded-2xl bg-slate-50 p-8 text-center text-slate-500">暂无作业提交</div>
+          ) : (
+            homeworkSubmissions.map((submission) => {
+              const answers = asAnswers(submission.answers);
+              const questions = asQuestions(submission.questionSnapshot);
+
+              return (
+                <article key={submission.id} className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
+                  <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
+                    <div>
+                      <h3 className="font-semibold text-slate-950">{submission.homework.title}</h3>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {submission.user.phone} · {submission.course.title} · {submission.lesson.title}
+                      </p>
+                    </div>
+                    <span className="w-fit rounded-full bg-white px-3 py-1 text-xs text-slate-500 ring-1 ring-slate-200">
+                      {submission.updatedAt.toLocaleString("zh-CN")}
+                    </span>
+                  </div>
+                  <div className="mt-4 grid gap-3">
+                    {answers.map((answer) => {
+                      const question = questions.find((item) => item.id === answer.questionId);
+
+                      return (
+                        <div key={answer.questionId} className="rounded-2xl bg-white p-4 text-sm ring-1 ring-slate-100">
+                          <p className="font-medium text-slate-950">{question?.title ?? answer.questionId}</p>
+                          <p className="mt-2 whitespace-pre-wrap leading-6 text-slate-600">{answer.answer || "未填写"}</p>
+                        </div>
+                      );
+                    })}
+                    <div className="rounded-2xl bg-white p-4 text-sm ring-1 ring-slate-100">
+                      <p className="font-medium text-slate-950">学习心得与思考</p>
+                      <p className="mt-2 whitespace-pre-wrap leading-6 text-slate-600">{submission.reflection}</p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
           )}
         </div>
       </div>

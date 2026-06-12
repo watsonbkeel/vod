@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
-import { canUseMockMedia, checkCosObject, getCosObjectUrl, hasCosCredentials } from "@/lib/cos/client";
+import { canUseMockMedia, checkCosObject, getCosObjectUrl, getCosSignExpiresSeconds, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
 import { getAppUrl } from "@/lib/urls";
 
@@ -11,6 +11,10 @@ const playUrlSchema = z.object({
 
 function cosUnavailableError() {
   return jsonError("视频存储服务暂未配置，请稍后再试", 503);
+}
+
+function getPlayableObjectKey(mediaAsset: { objectKey: string; playMp4ObjectKey?: string | null; processingStatus?: string | null }) {
+  return mediaAsset.processingStatus === "mp4_ready" && mediaAsset.playMp4ObjectKey ? mediaAsset.playMp4ObjectKey : mediaAsset.objectKey;
 }
 
 async function findPlayableLesson(lessonId: string, userId: string) {
@@ -64,7 +68,7 @@ export async function POST(request: Request) {
     return cosUnavailableError();
   }
 
-  const expiresIn = Number(process.env.COS_SIGN_EXPIRES_SECONDS ?? 600);
+  const expiresIn = getCosSignExpiresSeconds();
 
   const hasCos = hasCosCredentials();
 
@@ -74,15 +78,17 @@ export async function POST(request: Request) {
       courseId: result.lesson.courseId,
       assetId: result.mediaAsset.id,
       playUrl: getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request).toString(),
+      proxyPlayUrl: getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request).toString(),
       streamMode: "redirect",
       expiresIn,
     });
   }
 
+  const objectKey = getPlayableObjectKey(result.mediaAsset);
   const object = await checkCosObject({
     bucket: result.mediaAsset.bucket,
     region: result.mediaAsset.region,
-    objectKey: result.mediaAsset.objectKey,
+    objectKey,
   });
 
   if (!object.ok) {
@@ -95,15 +101,17 @@ export async function POST(request: Request) {
     assetId: result.mediaAsset.id,
     bucket: result.mediaAsset.bucket,
     region: result.mediaAsset.region,
-    objectKey: result.mediaAsset.objectKey,
+    objectKey,
     playUrl: getCosObjectUrl({
       bucket: result.mediaAsset.bucket,
       region: result.mediaAsset.region,
-      objectKey: result.mediaAsset.objectKey,
+      objectKey,
       method: "GET",
       expiresIn,
     }),
+    proxyPlayUrl: getAppUrl(`/api/lessons/play-url?lessonId=${encodeURIComponent(result.lesson.id)}`, request).toString(),
     streamMode: "redirect",
+    fallbackStreamMode: "proxy",
     expiresIn,
   });
 }
@@ -138,11 +146,12 @@ export async function GET(request: Request) {
     return Response.redirect(getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request));
   }
 
-  const expiresIn = Number(process.env.COS_SIGN_EXPIRES_SECONDS ?? 600);
+  const expiresIn = getCosSignExpiresSeconds();
+  const objectKey = getPlayableObjectKey(result.mediaAsset);
   const signedUrl = getCosObjectUrl({
     bucket: result.mediaAsset.bucket,
     region: result.mediaAsset.region,
-    objectKey: result.mediaAsset.objectKey,
+    objectKey,
     method: "GET",
     expiresIn,
   });

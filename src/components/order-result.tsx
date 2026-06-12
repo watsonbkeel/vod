@@ -12,7 +12,7 @@ type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 type OrderView = {
   orderId: string;
   merchantOrderNo: string;
-  channel: "alipay";
+  channel: "wechat" | "alipay";
   status: string;
   amountCents: number;
   paidAt: string | null;
@@ -29,6 +29,7 @@ type PaymentQrResponse = {
   closedAt: string | null;
   expiresAt: string;
   qrContent: string | null;
+  qrImageUrl: string | null;
   fallbackUrl: string | null;
 };
 
@@ -43,12 +44,13 @@ export function OrderResult({ initialOrder, settings }: { initialOrder: OrderVie
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState("");
   const [qrCode, setQrCode] = useState("");
+  const [qrImageUrl, setQrImageUrl] = useState("");
   const [fallbackUrl, setFallbackUrl] = useState("");
   const [checking, setChecking] = useState(false);
   const [remainingMs, setRemainingMs] = useState(() => new Date(initialOrder.expiresAt).getTime() - Date.now());
   const paid = order.status === "paid";
   const closed = order.status === "closed";
-  const paymentLabel = settings.purchasePaymentLabel;
+  const paymentLabel = order.channel === "wechat" ? settings.wechatPaymentLabel : settings.purchasePaymentLabel;
   const expiresAtMs = useMemo(() => new Date(order.expiresAt).getTime(), [order.expiresAt]);
 
   useEffect(() => {
@@ -99,6 +101,7 @@ export function OrderResult({ initialOrder, settings }: { initialOrder: OrderVie
 
         setOrder((current) => ({ ...current, status: result.data.status, closedAt: result.data.closedAt, expiresAt: result.data.expiresAt }));
         setFallbackUrl(result.data.fallbackUrl ?? "");
+        setQrImageUrl(result.data.qrImageUrl ?? "");
 
         if (result.data.qrContent) {
           const dataUrl = await QRCode.toDataURL(result.data.qrContent, { margin: 2, width: 248 });
@@ -181,7 +184,7 @@ export function OrderResult({ initialOrder, settings }: { initialOrder: OrderVie
           <div className="rounded-2xl bg-slate-50 p-4 text-center text-sm text-slate-600 sm:rounded-3xl sm:p-6">
             <p className="font-medium text-slate-950">{formatTemplate(settings.orderScanText, { paymentLabel })}</p>
             <div className="mx-auto mt-5 flex aspect-square w-full max-w-72 items-center justify-center rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl">
-              {qrCode ? <picture><img src={qrCode} alt={settings.orderQrAlt} className="h-full w-full" /></picture> : <span className="text-slate-400">{settings.orderQrLoadingText}</span>}
+              {qrImageUrl || qrCode ? <picture><img src={qrImageUrl || qrCode} alt={settings.orderQrAlt} className="h-full w-full" /></picture> : <span className="text-slate-400">{settings.orderQrLoadingText}</span>}
             </div>
             <p className="mt-4 text-xs text-slate-500">{settings.orderRemainingPrefix} {formatRemaining(remainingMs)}</p>
             <button type="button" onClick={checkOrderStatus} disabled={checking} className="mt-4 rounded-full bg-slate-950 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60">

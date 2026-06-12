@@ -1,8 +1,10 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getAdminSession } from "@/lib/auth/admin";
 import { canUseMockMedia, checkCosObject, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
+import { scheduleMediaAssetFaststartOnWorker } from "@/lib/media/relay-worker";
 
 const completeUploadSchema = z.object({
   assetId: z.string().trim().min(1),
@@ -42,11 +44,20 @@ export async function POST(request: Request) {
 
   const uploadedAsset = await prisma.mediaAsset.update({
     where: { id: asset.id },
-    data: { status: "uploaded" },
+    data: { status: "uploaded", processingStatus: "uploaded", processingError: null },
   });
+
+  if (hasCos) {
+    after(async () => {
+      await scheduleMediaAssetFaststartOnWorker(uploadedAsset).catch((err) => {
+        console.error("[media] worker faststart dispatch failed", err instanceof Error ? err.message : err);
+      });
+    });
+  }
 
   return jsonOk({
     assetId: uploadedAsset.id,
     status: uploadedAsset.status,
+    processingStatus: hasCos ? "queued" : uploadedAsset.processingStatus,
   });
 }

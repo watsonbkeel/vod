@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getAdminSession } from "@/lib/auth/admin";
-import { buildObjectKey, canUseMockMedia, getCosConfig, getCosObjectUrl, hasCosCredentials } from "@/lib/cos/client";
+import { buildReadableObjectKey, canUseMockMedia, getCosConfig, getCosObjectUrl, getCosSignExpiresSeconds, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
 
 const uploadRequestSchema = z.object({
   filename: z.string().trim().min(1).default("video.mp4"),
+  displayFilename: z.string().trim().min(1).optional(),
   mimeType: z.string().trim().min(1).default("video/mp4"),
   sizeBytes: z.coerce.number().int().min(0).default(0),
 });
@@ -25,18 +26,20 @@ export async function POST(request: Request) {
 
   const body = uploadRequestSchema.parse(await request.json().catch(() => ({})));
   const { bucket, region } = getCosConfig();
-  const objectKey = buildObjectKey(body.filename);
-  const expiresIn = Number(process.env.COS_SIGN_EXPIRES_SECONDS ?? 600);
+  const filename = body.displayFilename || body.filename;
+  const objectKey = buildReadableObjectKey(filename);
+  const expiresIn = getCosSignExpiresSeconds();
   const uploadUrl = hasCos ? getCosObjectUrl({ bucket, region, objectKey, method: "PUT", expiresIn }) : null;
   const asset = await prisma.mediaAsset.create({
     data: {
       bucket,
       region,
       objectKey,
-      filename: body.filename,
+      filename,
       mimeType: body.mimeType,
       sizeBytes: BigInt(body.sizeBytes),
       status: "pending",
+      processingStatus: "pending",
     },
   });
 

@@ -1,0 +1,19 @@
+[Unit]
+Description=VOD Media Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/vod/media-worker
+EnvironmentFile=/root/vod/media-worker/.env
+ExecStart=/usr/bin/python3 /root/vod/media-worker/media_worker.py
+Restart=on-failure
+RestartSec=5
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=multi-user.target
+

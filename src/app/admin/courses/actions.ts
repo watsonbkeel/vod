@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { bindUploadedMediaToLesson } from "@/lib/admin/media-binding";
 import { prisma } from "@/lib/db";
+import { parseHomeworkMarkdown } from "@/lib/homework/markdown";
 
 const courseFormSchema = z.object({
   title: z.string().trim().min(1),
@@ -32,6 +33,11 @@ const lessonFormSchema = z.object({
 const mediaBindingSchema = z.object({
   lessonId: z.string().trim().min(1),
   mediaAssetId: z.string().trim().min(1),
+});
+
+const homeworkSchema = z.object({
+  rawMarkdown: z.string().trim().min(1),
+  status: z.enum(["draft", "published"]),
 });
 
 function parseCourseForm(formData: FormData) {
@@ -167,4 +173,59 @@ export async function bindLessonMedia(courseId: string, formData: FormData) {
 
   revalidatePath(`/courses/${result.course.slug}`);
   revalidatePath(`/admin/courses/${courseId}/edit`);
+}
+
+export async function saveLessonHomework(courseId: string, lessonId: string, formData: FormData) {
+  await requireAdminSession();
+  const data = homeworkSchema.parse({
+    rawMarkdown: formData.get("rawMarkdown"),
+    status: formData.get("status"),
+  });
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId, courseId },
+    include: { course: { select: { slug: true } } },
+  });
+
+  if (!lesson) return;
+
+  const parsed = parseHomeworkMarkdown(data.rawMarkdown, `${lesson.title}课后作业`);
+  const existing = await prisma.lessonHomework.findUnique({ where: { lessonId }, select: { version: true } });
+
+  await prisma.lessonHomework.upsert({
+    where: { lessonId },
+    update: {
+      title: parsed.title,
+      rawMarkdown: data.rawMarkdown,
+      questions: JSON.parse(JSON.stringify(parsed.questions)),
+      status: data.status,
+      version: (existing?.version ?? 0) + 1,
+    },
+    create: {
+      lessonId,
+      title: parsed.title,
+      rawMarkdown: data.rawMarkdown,
+      questions: JSON.parse(JSON.stringify(parsed.questions)),
+      status: data.status,
+      version: 1,
+    },
+  });
+
+  revalidatePath(`/courses/${lesson.course.slug}`);
+  revalidatePath(`/admin/courses/${courseId}/edit`);
+  revalidatePath(`/learn/${courseId}`);
+}
+
+export async function deleteLessonHomework(courseId: string, lessonId: string) {
+  await requireAdminSession();
+  const lesson = await prisma.lesson.findUnique({
+    where: { id: lessonId, courseId },
+    include: { course: { select: { slug: true } } },
+  });
+
+  if (!lesson) return;
+
+  await prisma.lessonHomework.updateMany({ where: { lessonId }, data: { status: "draft" } });
+  revalidatePath(`/courses/${lesson.course.slug}`);
+  revalidatePath(`/admin/courses/${courseId}/edit`);
+  revalidatePath(`/learn/${courseId}`);
 }

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { ensurePurchaseEntitlement } from "@/lib/entitlements";
 import { confirmWeifutongPaidPayload } from "@/lib/payments/weifutong/confirm";
+import { getWeifutongCurrency, getWeifutongMerchantId } from "@/lib/payments/weifutong/config";
 import { parseWeifutongNotificationPayload } from "@/lib/payments/weifutong/notify";
 import { verifyWeifutongSignature } from "@/lib/payments/weifutong/sign";
 
@@ -34,8 +35,8 @@ export async function POST(request: Request) {
   const confirmation = confirmWeifutongPaidPayload(payload, {
     merchantOrderNo,
     amountCents: order.amountCents,
-    merchantId: process.env.WEIFUTONG_MCH_ID,
-    currency: process.env.WEIFUTONG_CURRENCY,
+    merchantId: getWeifutongMerchantId(),
+    currency: getWeifutongCurrency(),
   });
 
   if (!confirmation.ok) {

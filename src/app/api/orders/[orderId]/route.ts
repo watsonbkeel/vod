@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { closeExpiredOrder, getOrderExpiresAt } from "@/lib/orders";
 import { ensurePurchaseEntitlement } from "@/lib/entitlements";
 import { confirmWeifutongPaidPayload } from "@/lib/payments/weifutong/confirm";
+import { getWeifutongCurrency, getWeifutongMerchantId } from "@/lib/payments/weifutong/config";
 import { queryWeifutongOrder } from "@/lib/payments/weifutong/query";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ orderId: string }> }) {
@@ -33,8 +34,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
         const confirmation = confirmWeifutongPaidPayload(payment.raw, {
           merchantOrderNo: currentOrder.merchantOrderNo,
           amountCents: currentOrder.amountCents,
-          merchantId: process.env.WEIFUTONG_MCH_ID,
-          currency: process.env.WEIFUTONG_CURRENCY,
+          merchantId: getWeifutongMerchantId(),
+          currency: getWeifutongCurrency(),
         });
 
         if (!confirmation.ok) {

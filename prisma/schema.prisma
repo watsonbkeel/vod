@@ -68,6 +68,7 @@ model User {
   orders       Order[]
   entitlements CourseEntitlement[]
   progress     LessonProgress[]
+  homeworkSubmissions LessonHomeworkSubmission[]
   smsCodes     SmsCode[]
 
   @@index([status])
@@ -125,6 +126,7 @@ model Course {
   orders            Order[]
   entitlements      CourseEntitlement[]
   lessonProgress    LessonProgress[]
+  homeworkSubmissions LessonHomeworkSubmission[]
 
   @@index([status, sortOrder])
 }
@@ -143,24 +145,81 @@ model Lesson {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   lessonProgress LessonProgress[]
+  homework       LessonHomework?
+  homeworkSubmissions LessonHomeworkSubmission[]
 
   @@index([courseId, sortOrder])
   @@index([status])
 }
 
+model LessonHomework {
+  id          String   @id @default(cuid())
+  lessonId    String   @unique
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title       String
+  rawMarkdown String
+  questions   Json
+  status      String   @default("draft")
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  submissions LessonHomeworkSubmission[]
+
+  @@index([status])
+  @@index([updatedAt])
+}
+
+model LessonHomeworkSubmission {
+  id               String         @id @default(cuid())
+  homeworkId       String
+  homework         LessonHomework @relation(fields: [homeworkId], references: [id])
+  userId           String
+  user             User           @relation(fields: [userId], references: [id])
+  courseId         String
+  course           Course         @relation(fields: [courseId], references: [id])
+  lessonId         String
+  lesson           Lesson         @relation(fields: [lessonId], references: [id])
+  answers          Json
+  reflection       String
+  questionSnapshot Json
+  homeworkVersion  Int
+  gradingStatus    String         @default("pending")
+  gradingResult    Json?
+  gradingError     String?
+  gradedAt         DateTime?
+  submittedAt      DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([homeworkId, userId])
+  @@index([gradingStatus])
+  @@index([userId, updatedAt])
+  @@index([courseId])
+  @@index([lessonId])
+}
+
 model MediaAsset {
-  id          String      @id @default(cuid())
-  bucket      String
-  region      String
-  objectKey   String      @unique
-  filename    String
-  mimeType    String
-  sizeBytes   BigInt
-  durationSec Int?
-  status      MediaStatus @default(pending)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  lessons     Lesson[]
+  id               String      @id @default(cuid())
+  bucket           String
+  region           String
+  objectKey        String      @unique
+  filename         String
+  mimeType         String
+  sizeBytes        BigInt
+  durationSec      Int?
+  status           MediaStatus @default(pending)
+  playMp4ObjectKey String?     @unique
+  playMp4SizeBytes BigInt?
+  videoCodec       String?
+  audioCodec       String?
+  width            Int?
+  height           Int?
+  bitrate          Int?
+  processingStatus String      @default("uploaded")
+  processingError  String?
+  processedAt      DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  lessons          Lesson[]
 }
 
 model Order {

@@ -34,9 +34,9 @@ export function LoginForm({ initialError = "", settings }: { initialError?: stri
     setLoggingIn(true);
 
     try {
-      const result = await postJson<{ userId: string; mode: "login" | "register" }>("/api/auth/password", { phone, password }, settings.genericRequestError);
+      const result = await postJson<{ userId: string; mode: "login" | "register"; redirectTo: string }>("/api/auth/password", { phone, password }, settings.genericRequestError);
       setMessage(result.mode === "register" ? settings.registerSuccessText : settings.loginSuccessText);
-      window.location.assign("/my-courses");
+      window.location.assign(result.redirectTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : settings.loginErrorText);
     } finally {

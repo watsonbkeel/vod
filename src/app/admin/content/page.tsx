@@ -88,6 +88,36 @@ export default async function AdminContentPage() {
             <TextInput label="正价标签" name="home.regularPriceBadgeLabel" value={config.home.regularPriceBadgeLabel} />
           </div>
           <TextArea label="首屏正文" name="home.content" value={config.home.content} rows={5} />
+          <ListArea label="首屏信任标签" name="home.trustBadges" value={config.home.trustBadges} rows={4} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="试听占位标题" name="home.trialNoticeTitle" value={config.home.trialNoticeTitle} />
+            <TextInput label="试听占位按钮" name="home.trialNoticeCtaLabel" value={config.home.trialNoticeCtaLabel} />
+            <TextInput label="试听占位链接" name="home.trialNoticeCtaHref" value={config.home.trialNoticeCtaHref} />
+          </div>
+          <TextArea label="试听占位说明" name="home.trialNoticeText" value={config.home.trialNoticeText} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="学生作品标签" name="home.studentWorksEyebrow" value={config.home.studentWorksEyebrow} />
+            <TextInput label="学生作品标题" name="home.studentWorksTitle" value={config.home.studentWorksTitle} />
+            <TextInput label="学生作品按钮" name="home.studentWorksCtaLabel" value={config.home.studentWorksCtaLabel} />
+            <TextInput label="学生作品按钮链接" name="home.studentWorksCtaHref" value={config.home.studentWorksCtaHref} />
+          </div>
+          <TextArea label="学生作品说明" name="home.studentWorksIntro" value={config.home.studentWorksIntro} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.home.studentWorks.map((work, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`作品 ${index + 1} 标题`} name={`home.studentWorks.${index}.title`} value={work.title} />
+                <div className="mt-4">
+                  <TextInput label={`作品 ${index + 1} 图片路径`} name={`home.studentWorks.${index}.image`} value={work.image} />
+                </div>
+                <div className="mt-4">
+                  <TextInput label={`作品 ${index + 1} 图片 alt`} name={`home.studentWorks.${index}.imageAlt`} value={work.imageAlt} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`作品 ${index + 1} 说明`} name={`home.studentWorks.${index}.description`} value={work.description} rows={3} />
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="grid gap-4 lg:grid-cols-3">
             {config.home.features.map((feature, index) => (
               <div key={index} className="rounded-2xl border border-slate-200 p-4">
@@ -180,7 +210,9 @@ export default async function AdminContentPage() {
         <Section title="课程详情">
           <div className="grid gap-4 lg:grid-cols-2">
             <TextInput label="详情页标签" name="courseDetail.eyebrow" value={config.courseDetail.eyebrow} />
+            <TextInput label="当前可播放课时标题" name="courseDetail.playableOutlineTitle" value={config.courseDetail.playableOutlineTitle} />
             <TextInput label="大纲标题" name="courseDetail.outlineTitle" value={config.courseDetail.outlineTitle} />
+            <TextInput label="交付成果标签" name="courseDetail.lessonDeliverableLabel" value={config.courseDetail.lessonDeliverableLabel} />
             <TextInput label="无简介时默认课时说明" name="courseDetail.emptyLessonSummary" value={config.courseDetail.emptyLessonSummary} />
             <TextInput label="学完获得标题" name="courseDetail.outcomesTitle" value={config.courseDetail.outcomesTitle} />
             <TextInput label="适合人群标题" name="courseDetail.audienceTitle" value={config.courseDetail.audienceTitle} />
@@ -192,6 +224,20 @@ export default async function AdminContentPage() {
             <TextInput label="FAQ 标题" name="courseDetail.faqTitle" value={config.courseDetail.faqTitle} />
           </div>
           <ListArea label="详情页标签 badges" name="courseDetail.badges" value={config.courseDetail.badges} />
+          <TextArea label="完整8节课说明" name="courseDetail.outlineIntro" value={config.courseDetail.outlineIntro} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.courseDetail.plannedLessons.map((lesson, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`规划课 ${index + 1} 标题`} name={`courseDetail.plannedLessons.${index}.title`} value={lesson.title} />
+                <div className="mt-4">
+                  <TextArea label={`规划课 ${index + 1} 说明`} name={`courseDetail.plannedLessons.${index}.summary`} value={lesson.summary} rows={3} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`规划课 ${index + 1} 交付成果`} name={`courseDetail.plannedLessons.${index}.deliverable`} value={lesson.deliverable} rows={2} />
+                </div>
+              </div>
+            ))}
+          </div>
           <ListArea label="学完获得" name="courseDetail.outcomes" value={config.courseDetail.outcomes} rows={7} />
           <ListArea label="适合人群" name="courseDetail.audience" value={config.courseDetail.audience} />
           <ListArea label="不适合人群" name="courseDetail.notFor" value={config.courseDetail.notFor} />
@@ -243,8 +289,10 @@ export default async function AdminContentPage() {
             <TextInput label="课时单位" name="global.lessonCountUnitLabel" value={config.global.lessonCountUnitLabel} />
             <TextInput label="有效期前缀" name="global.validityLabelPrefix" value={config.global.validityLabelPrefix} />
             <TextInput label="旧价格单位后缀" name="global.courseCardRegularPriceUnit" value={config.global.courseCardRegularPriceUnit} hint="兼容旧模板字段；新价格展示统一使用金额前缀，可留空。" />
-            <TextInput label="支付方式名称" name="global.purchasePaymentLabel" value={config.global.purchasePaymentLabel} />
+            <TextInput label="支付宝名称" name="global.purchasePaymentLabel" value={config.global.purchasePaymentLabel} />
+            <TextInput label="微信支付名称" name="global.wechatPaymentLabel" value={config.global.wechatPaymentLabel} />
             <TextInput label="购买加载文案" name="global.purchaseLoadingLabel" value={config.global.purchaseLoadingLabel} />
+            <TextInput label="已购买按钮" name="global.purchaseOwnedLabel" value={config.global.purchaseOwnedLabel} />
             <TextInput label="已登录购买按钮" name="global.purchaseSignedInLabel" value={config.global.purchaseSignedInLabel} />
             <TextInput label="未登录购买按钮" name="global.purchaseSignedOutLabel" value={config.global.purchaseSignedOutLabel} />
             <TextInput label="通用请求错误" name="global.genericRequestError" value={config.global.genericRequestError} />

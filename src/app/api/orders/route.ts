@@ -5,11 +5,11 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
 import { prisma } from "@/lib/db";
 import { canUseMockPayments } from "@/lib/payments/mock";
-import { canUseWeifutong, createWeifutongOrder } from "@/lib/payments/weifutong/order";
+import { canUseWeifutong, createWeifutongOrder, type WeifutongChannel } from "@/lib/payments/weifutong/order";
 
 const orderSchema = z.object({
   courseId: z.string().trim().min(1),
-  channel: z.literal("alipay").default("alipay"),
+  channel: z.enum(["wechat", "alipay"]).default("alipay"),
 });
 
 function getNotifyUrl() {
@@ -24,6 +24,10 @@ function getCallbackUrl(orderId: string) {
 
 function getClientIp(headersList: Headers) {
   return headersList.get("x-forwarded-for")?.split(",")[0]?.trim() || headersList.get("x-real-ip") || "127.0.0.1";
+}
+
+function getPaymentChannelLabel(channel: WeifutongChannel) {
+  return channel === "wechat" ? "微信支付" : "支付宝支付";
 }
 
 export async function POST(request: Request) {
@@ -52,7 +56,7 @@ export async function POST(request: Request) {
       userId,
       courseId: course.id,
       merchantOrderNo: `VOD${Date.now()}${nanoid(6)}`,
-      channel: "alipay",
+      channel: body.channel,
       amountCents: course.priceCents,
       status: "pending",
     },
@@ -63,7 +67,7 @@ export async function POST(request: Request) {
   try {
     if (useWeifutong) {
       payment = await createWeifutongOrder({
-          channel: "alipay",
+          channel: body.channel,
           merchantOrderNo: order.merchantOrderNo,
           body: course.title,
           amountCents: order.amountCents,
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
     const message = err instanceof Error ? err.message : "创建支付订单失败";
 
     if (message.includes("has not opened") || message.includes("payment type")) {
-      return jsonError("当前威富通商户未开通支付宝支付产品，请先在威富通后台开通，或配置 WEIFUTONG_ALIPAY_SERVICE 为商户已开通的 service。", 400);
+      return jsonError(`当前威富通商户未开通${getPaymentChannelLabel(body.channel)}产品，请先在威富通后台开通，或配置对应的 WEIFUTONG_*_SERVICE 为商户已开通的 service。`, 400);
     }
 
     return jsonError(message, 502);
@@ -91,7 +95,7 @@ export async function POST(request: Request) {
       where: { id: order.id },
       data: {
         paymentCodeUrl: payment.codeUrl,
-        paymentPayInfo: payment.payInfo,
+        paymentPayInfo: payment.payInfo || payment.codeImageUrl,
       },
     });
   }

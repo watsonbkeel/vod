@@ -12,6 +12,19 @@ const faqItemSchema = z.object({
   answer: z.string(),
 });
 
+const studentWorkSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  image: z.string(),
+  imageAlt: z.string(),
+});
+
+const plannedLessonSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  deliverable: z.string(),
+});
+
 const mediaReportSchema = z.object({
   title: z.string(),
   source: z.string(),
@@ -64,7 +77,9 @@ const siteConfigSchema = z.object({
     validityLabelPrefix: z.string(),
     courseCardRegularPriceUnit: z.string(),
     purchasePaymentLabel: z.string(),
+    wechatPaymentLabel: z.string(),
     purchaseLoadingLabel: z.string(),
+    purchaseOwnedLabel: z.string(),
     purchaseSignedInLabel: z.string(),
     purchaseSignedOutLabel: z.string(),
     genericRequestError: z.string(),
@@ -114,10 +129,21 @@ const siteConfigSchema = z.object({
     secondaryCtaLabel: z.string(),
     secondaryCtaHref: z.string(),
     features: z.array(textItemSchema),
+    trustBadges: z.array(z.string()),
     heroImage: z.string(),
     heroImageAlt: z.string(),
     earlyBirdBadgeLabel: z.string(),
     regularPriceBadgeLabel: z.string(),
+    trialNoticeTitle: z.string(),
+    trialNoticeText: z.string(),
+    trialNoticeCtaLabel: z.string(),
+    trialNoticeCtaHref: z.string(),
+    studentWorksEyebrow: z.string(),
+    studentWorksTitle: z.string(),
+    studentWorksIntro: z.string(),
+    studentWorks: z.array(studentWorkSchema),
+    studentWorksCtaLabel: z.string(),
+    studentWorksCtaHref: z.string(),
     audienceLabel: z.string(),
     audienceTitle: z.string(),
     audience: z.string(),
@@ -164,8 +190,12 @@ const siteConfigSchema = z.object({
   courseDetail: z.object({
     eyebrow: z.string(),
     badges: z.array(z.string()),
+    playableOutlineTitle: z.string(),
     outlineTitle: z.string(),
+    outlineIntro: z.string(),
     emptyLessonSummary: z.string(),
+    lessonDeliverableLabel: z.string(),
+    plannedLessons: z.array(plannedLessonSchema),
     outcomesTitle: z.string(),
     outcomes: z.array(z.string()),
     audienceTitle: z.string(),
@@ -197,31 +227,77 @@ const siteConfigSchema = z.object({
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 
 const LEGACY_PROMO_TEXT = "早鸟价 {price} 元，正价 {regularPrice} 元。购买后 {validityDays} 天内可反复观看。";
+const LEGACY_LOGIN_SUCCESS_TEXT = "登录成功，正在进入课程中心。";
+const LEGACY_REGISTER_SUCCESS_TEXT = "账号已创建，正在进入课程中心。";
+const LEGACY_HOME_TITLE = "用AI做出真实小程序，让孩子成为创造者而非消费者";
+const LEGACY_DB_HOME_TITLE = "用AI做出真实小程序 让孩子变成创造者";
+const LEGACY_DB_HOME_CONTENT =
+  "前腾讯AI产品专家 Watson 老师设计，带9-15岁孩子从0到1完成微信小程序作品。课程不只教代码，更训练产品思维、AI协作、隐私责任和项目展示。孩子将围绕每一个课程主题完成一个能演示、能复盘的真实项目，把屏幕时间转化为创造力训练。";
+const LEGACY_HOME_PRIMARY_CTA = "查看课程";
+const LEGACY_HOME_PRIMARY_CTA_HREF = "/courses";
+const LEGACY_HOME_SECONDARY_CTA = "了解 Watson 老师";
+const LEGACY_HOME_SECONDARY_CTA_HREF = "/about";
+const LEGACY_COURSE_OUTLINE_TITLE = "课程大纲";
+const LEGACY_COURSE_SIDEBAR_NOTE = "当前仅展示已上传并可播放的课时。新课时完成视频绑定后会自动进入课程目录。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}";
 
 function cloneDefaultConfig(): SiteConfig {
   return siteConfigSchema.parse(DEFAULT_SITE_CONFIG);
 }
 
-function applyCurrencyDefaults(config: SiteConfig): SiteConfig {
-  if (process.env.WEIFUTONG_CURRENCY?.toUpperCase() !== "HKD") {
-    return config;
-  }
+function shouldUseDefaultText(value: string, legacyValues: readonly string[]) {
+  return legacyValues.includes(value);
+}
 
+function applyStorefrontDefaults(config: SiteConfig): SiteConfig {
   return {
     ...config,
-    global: {
-      ...config.global,
-      currencyPrefix: config.global.currencyPrefix === "¥" || config.global.currencyPrefix === "￥" ? "HK$" : config.global.currencyPrefix,
-      courseCardRegularPriceUnit: config.global.courseCardRegularPriceUnit === "元" ? "" : config.global.courseCardRegularPriceUnit,
-    },
-    courses: {
-      ...config.courses,
-      promoText: config.courses.promoText === LEGACY_PROMO_TEXT ? DEFAULT_SITE_CONFIG.courses.promoText : config.courses.promoText,
+    home: {
+      ...config.home,
+      title: shouldUseDefaultText(config.home.title, [LEGACY_HOME_TITLE, LEGACY_DB_HOME_TITLE]) ? DEFAULT_SITE_CONFIG.home.title : config.home.title,
+      content: config.home.content === LEGACY_DB_HOME_CONTENT ? DEFAULT_SITE_CONFIG.home.content : config.home.content,
+      primaryCtaLabel: config.home.primaryCtaLabel === LEGACY_HOME_PRIMARY_CTA ? DEFAULT_SITE_CONFIG.home.primaryCtaLabel : config.home.primaryCtaLabel,
+      primaryCtaHref: config.home.primaryCtaHref === LEGACY_HOME_PRIMARY_CTA_HREF ? DEFAULT_SITE_CONFIG.home.primaryCtaHref : config.home.primaryCtaHref,
+      secondaryCtaLabel: config.home.secondaryCtaLabel === LEGACY_HOME_SECONDARY_CTA ? DEFAULT_SITE_CONFIG.home.secondaryCtaLabel : config.home.secondaryCtaLabel,
+      secondaryCtaHref: config.home.secondaryCtaHref === LEGACY_HOME_SECONDARY_CTA_HREF ? DEFAULT_SITE_CONFIG.home.secondaryCtaHref : config.home.secondaryCtaHref,
     },
     courseDetail: {
       ...config.courseDetail,
-      priceLabel: config.courseDetail.priceLabel === "早鸟价" ? DEFAULT_SITE_CONFIG.courseDetail.priceLabel : config.courseDetail.priceLabel,
-      regularPriceLabel: config.courseDetail.regularPriceLabel === "正价" ? DEFAULT_SITE_CONFIG.courseDetail.regularPriceLabel : config.courseDetail.regularPriceLabel,
+      outlineTitle: config.courseDetail.outlineTitle === LEGACY_COURSE_OUTLINE_TITLE ? DEFAULT_SITE_CONFIG.courseDetail.outlineTitle : config.courseDetail.outlineTitle,
+      sidebarNote: config.courseDetail.sidebarNote === LEGACY_COURSE_SIDEBAR_NOTE ? DEFAULT_SITE_CONFIG.courseDetail.sidebarNote : config.courseDetail.sidebarNote,
+      faq: config.courseDetail.faq.length < DEFAULT_SITE_CONFIG.courseDetail.faq.length ? [...DEFAULT_SITE_CONFIG.courseDetail.faq] : config.courseDetail.faq,
+    },
+  };
+}
+
+function applyCurrencyDefaults(config: SiteConfig): SiteConfig {
+  const withAuthDefaults = applyStorefrontDefaults({
+    ...config,
+    global: {
+      ...config.global,
+      loginSuccessText: config.global.loginSuccessText === LEGACY_LOGIN_SUCCESS_TEXT ? DEFAULT_SITE_CONFIG.global.loginSuccessText : config.global.loginSuccessText,
+      registerSuccessText: config.global.registerSuccessText === LEGACY_REGISTER_SUCCESS_TEXT ? DEFAULT_SITE_CONFIG.global.registerSuccessText : config.global.registerSuccessText,
+    },
+  });
+
+  if (process.env.WEIFUTONG_CURRENCY?.toUpperCase() !== "HKD") {
+    return withAuthDefaults;
+  }
+
+  return {
+    ...withAuthDefaults,
+    global: {
+      ...withAuthDefaults.global,
+      currencyPrefix: withAuthDefaults.global.currencyPrefix === "¥" || withAuthDefaults.global.currencyPrefix === "￥" ? "HK$" : withAuthDefaults.global.currencyPrefix,
+      courseCardRegularPriceUnit: withAuthDefaults.global.courseCardRegularPriceUnit === "元" ? "" : withAuthDefaults.global.courseCardRegularPriceUnit,
+    },
+    courses: {
+      ...withAuthDefaults.courses,
+      promoText: withAuthDefaults.courses.promoText === LEGACY_PROMO_TEXT ? DEFAULT_SITE_CONFIG.courses.promoText : withAuthDefaults.courses.promoText,
+    },
+    courseDetail: {
+      ...withAuthDefaults.courseDetail,
+      priceLabel: withAuthDefaults.courseDetail.priceLabel === "早鸟价" ? DEFAULT_SITE_CONFIG.courseDetail.priceLabel : withAuthDefaults.courseDetail.priceLabel,
+      regularPriceLabel: withAuthDefaults.courseDetail.regularPriceLabel === "正价" ? DEFAULT_SITE_CONFIG.courseDetail.regularPriceLabel : withAuthDefaults.courseDetail.regularPriceLabel,
     },
   };
 }

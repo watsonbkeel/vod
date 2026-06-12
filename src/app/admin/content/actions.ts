@@ -43,6 +43,23 @@ function getFaqItems(formData: FormData, fallback: readonly { question: string; 
   }));
 }
 
+function getStudentWorkItems(formData: FormData, fallback: readonly { title: string; description: string; image: string; imageAlt: string }[]) {
+  return fallback.map((item, index) => ({
+    title: getString(formData, `home.studentWorks.${index}.title`, item.title),
+    description: getString(formData, `home.studentWorks.${index}.description`, item.description),
+    image: getString(formData, `home.studentWorks.${index}.image`, item.image),
+    imageAlt: getString(formData, `home.studentWorks.${index}.imageAlt`, item.imageAlt),
+  }));
+}
+
+function getPlannedLessonItems(formData: FormData, fallback: readonly { title: string; summary: string; deliverable: string }[]) {
+  return fallback.map((item, index) => ({
+    title: getString(formData, `courseDetail.plannedLessons.${index}.title`, item.title),
+    summary: getString(formData, `courseDetail.plannedLessons.${index}.summary`, item.summary),
+    deliverable: getString(formData, `courseDetail.plannedLessons.${index}.deliverable`, item.deliverable),
+  }));
+}
+
 function getMediaReportItems(formData: FormData, fallback: readonly { title: string; source: string; publishedAt: string; url: string; summary: string }[]) {
   return fallback.map((item, index) => ({
     title: getString(formData, `about.mediaReports.${index}.title`, item.title),
@@ -122,7 +139,9 @@ export async function updateSiteConfig(formData: FormData) {
       validityLabelPrefix: getString(formData, "global.validityLabelPrefix", defaults.global.validityLabelPrefix),
       courseCardRegularPriceUnit: getString(formData, "global.courseCardRegularPriceUnit", defaults.global.courseCardRegularPriceUnit),
       purchasePaymentLabel: getString(formData, "global.purchasePaymentLabel", defaults.global.purchasePaymentLabel),
+      wechatPaymentLabel: getString(formData, "global.wechatPaymentLabel", defaults.global.wechatPaymentLabel),
       purchaseLoadingLabel: getString(formData, "global.purchaseLoadingLabel", defaults.global.purchaseLoadingLabel),
+      purchaseOwnedLabel: getString(formData, "global.purchaseOwnedLabel", defaults.global.purchaseOwnedLabel),
       purchaseSignedInLabel: getString(formData, "global.purchaseSignedInLabel", defaults.global.purchaseSignedInLabel),
       purchaseSignedOutLabel: getString(formData, "global.purchaseSignedOutLabel", defaults.global.purchaseSignedOutLabel),
       genericRequestError: getString(formData, "global.genericRequestError", defaults.global.genericRequestError),
@@ -172,10 +191,21 @@ export async function updateSiteConfig(formData: FormData) {
       secondaryCtaLabel: getString(formData, "home.secondaryCtaLabel", defaults.home.secondaryCtaLabel),
       secondaryCtaHref: getString(formData, "home.secondaryCtaHref", defaults.home.secondaryCtaHref),
       features: getTextItems(formData, "home.features", defaults.home.features),
+      trustBadges: getStringList(formData, "home.trustBadges", defaults.home.trustBadges),
       heroImage: getString(formData, "home.heroImage", defaults.home.heroImage),
       heroImageAlt: getString(formData, "home.heroImageAlt", defaults.home.heroImageAlt),
       earlyBirdBadgeLabel: getString(formData, "home.earlyBirdBadgeLabel", defaults.home.earlyBirdBadgeLabel),
       regularPriceBadgeLabel: getString(formData, "home.regularPriceBadgeLabel", defaults.home.regularPriceBadgeLabel),
+      trialNoticeTitle: getString(formData, "home.trialNoticeTitle", defaults.home.trialNoticeTitle),
+      trialNoticeText: getString(formData, "home.trialNoticeText", defaults.home.trialNoticeText),
+      trialNoticeCtaLabel: getString(formData, "home.trialNoticeCtaLabel", defaults.home.trialNoticeCtaLabel),
+      trialNoticeCtaHref: getString(formData, "home.trialNoticeCtaHref", defaults.home.trialNoticeCtaHref),
+      studentWorksEyebrow: getString(formData, "home.studentWorksEyebrow", defaults.home.studentWorksEyebrow),
+      studentWorksTitle: getString(formData, "home.studentWorksTitle", defaults.home.studentWorksTitle),
+      studentWorksIntro: getString(formData, "home.studentWorksIntro", defaults.home.studentWorksIntro),
+      studentWorks: getStudentWorkItems(formData, defaults.home.studentWorks),
+      studentWorksCtaLabel: getString(formData, "home.studentWorksCtaLabel", defaults.home.studentWorksCtaLabel),
+      studentWorksCtaHref: getString(formData, "home.studentWorksCtaHref", defaults.home.studentWorksCtaHref),
       audienceLabel: getString(formData, "home.audienceLabel", defaults.home.audienceLabel),
       audienceTitle: getString(formData, "home.audienceTitle", defaults.home.audienceTitle),
       audience: getString(formData, "home.audience", defaults.home.audience),
@@ -222,8 +252,12 @@ export async function updateSiteConfig(formData: FormData) {
     courseDetail: {
       eyebrow: getString(formData, "courseDetail.eyebrow", defaults.courseDetail.eyebrow),
       badges: getStringList(formData, "courseDetail.badges", defaults.courseDetail.badges),
+      playableOutlineTitle: getString(formData, "courseDetail.playableOutlineTitle", defaults.courseDetail.playableOutlineTitle),
       outlineTitle: getString(formData, "courseDetail.outlineTitle", defaults.courseDetail.outlineTitle),
+      outlineIntro: getString(formData, "courseDetail.outlineIntro", defaults.courseDetail.outlineIntro),
       emptyLessonSummary: getString(formData, "courseDetail.emptyLessonSummary", defaults.courseDetail.emptyLessonSummary),
+      lessonDeliverableLabel: getString(formData, "courseDetail.lessonDeliverableLabel", defaults.courseDetail.lessonDeliverableLabel),
+      plannedLessons: getPlannedLessonItems(formData, defaults.courseDetail.plannedLessons),
       outcomesTitle: getString(formData, "courseDetail.outcomesTitle", defaults.courseDetail.outcomesTitle),
       outcomes: getStringList(formData, "courseDetail.outcomes", defaults.courseDetail.outcomes),
       audienceTitle: getString(formData, "courseDetail.audienceTitle", defaults.courseDetail.audienceTitle),

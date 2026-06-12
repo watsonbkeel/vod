@@ -50,6 +50,21 @@ async function authenticateWithPassword(input: { phone: string; password: string
   return { userId: user.id, mode: "register" as const };
 }
 
+async function getAuthRedirectPath(userId: string) {
+  const now = new Date();
+  const entitlement = await prisma.courseEntitlement.findFirst({
+    where: {
+      userId,
+      status: "active",
+      startsAt: { lte: now },
+      expiresAt: { gt: now },
+    },
+    select: { id: true },
+  });
+
+  return entitlement ? "/my-courses" : "/";
+}
+
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
   const formMode = contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data");
@@ -58,12 +73,13 @@ export async function POST(request: Request) {
 
   try {
     const result = await authenticateWithPassword(body);
+    const redirectTo = await getAuthRedirectPath(result.userId);
 
     if (formMode) {
-      return NextResponse.redirect(getAppUrl("/my-courses", request), 303);
+      return NextResponse.redirect(getAppUrl(redirectTo, request), 303);
     }
 
-    return jsonOk(result);
+    return jsonOk({ ...result, redirectTo });
   } catch (err) {
     const message = err instanceof Error ? err.message : "登录失败";
 

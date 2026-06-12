@@ -1,6 +1,7 @@
 import crypto from "crypto";
+import { getWeifutongKey } from "./config";
 
-export function signWeifutongPayload(payload: Record<string, string | number | undefined>, key = process.env.WEIFUTONG_KEY ?? "") {
+export function signWeifutongPayload(payload: Record<string, string | number | undefined>, key = getWeifutongKey()) {
   const query = Object.entries(payload)
     .filter(([, value]) => value !== undefined && value !== "")
     .sort(([a], [b]) => a.localeCompare(b))

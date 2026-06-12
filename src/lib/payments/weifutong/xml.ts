@@ -1,4 +1,5 @@
 import { signWeifutongPayload } from "./sign";
+import { getWeifutongGatewayUrl } from "./config";
 
 function escapeXml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
@@ -26,7 +27,7 @@ export function parseWeifutongXmlFields(xml: string) {
 }
 
 export async function postWeifutongXml(payload: Record<string, string>) {
-  const gatewayUrl = process.env.WEIFUTONG_GATEWAY_URL;
+  const gatewayUrl = getWeifutongGatewayUrl();
 
   if (!gatewayUrl) {
     throw new Error("威富通网关配置不完整");

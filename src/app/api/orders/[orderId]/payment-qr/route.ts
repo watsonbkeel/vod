@@ -25,13 +25,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
       closedAt: currentOrder.closedAt,
       expiresAt: getOrderExpiresAt(currentOrder),
       qrContent: null,
+      qrImageUrl: null,
       fallbackUrl: null,
     });
   }
 
-  const paymentUrl = currentOrder.paymentCodeUrl || currentOrder.paymentPayInfo || "";
+  const qrContent = currentOrder.paymentCodeUrl || null;
+  const qrImageUrl = qrContent ? null : currentOrder.paymentPayInfo || null;
+  const fallbackUrl = currentOrder.paymentCodeUrl || currentOrder.paymentPayInfo || "";
 
-  if (!paymentUrl) {
+  if (!fallbackUrl) {
     return jsonError("订单暂无可用支付链接", 404);
   }
 
@@ -39,7 +42,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
     status: currentOrder.status,
     closedAt: currentOrder.closedAt,
     expiresAt: getOrderExpiresAt(currentOrder),
-    qrContent: paymentUrl,
-    fallbackUrl: paymentUrl,
+    qrContent,
+    qrImageUrl,
+    fallbackUrl,
   });
 }

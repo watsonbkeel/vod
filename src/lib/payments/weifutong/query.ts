@@ -1,5 +1,6 @@
 import { parseWeifutongXmlFields, postWeifutongXml } from "./xml";
 import { verifyWeifutongSignature } from "./sign";
+import { getWeifutongMerchantId } from "./config";
 
 export type WeifutongTradeQuery = {
   status: string;
@@ -11,7 +12,7 @@ export type WeifutongTradeQuery = {
 };
 
 export async function queryWeifutongOrder(merchantOrderNo: string): Promise<WeifutongTradeQuery> {
-  const merchantId = process.env.WEIFUTONG_MCH_ID;
+  const merchantId = getWeifutongMerchantId();
 
   if (!merchantId) {
     throw new Error("威富通商户配置不完整");

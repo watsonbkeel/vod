@@ -38,7 +38,7 @@ export default async function MyCoursesPage() {
       },
     }),
     prisma.order.findMany({
-      where: { userId, channel: "alipay", status: { in: ["pending", "closed"] } },
+      where: { userId, status: { in: ["pending", "closed"] } },
       include: { course: { select: { title: true } } },
       orderBy: { createdAt: "desc" },
       take: 10,
@@ -87,7 +87,7 @@ export default async function MyCoursesPage() {
                     <div>
                       <p className="font-medium text-slate-950">{order.course.title}</p>
                       <p className="mt-1 text-slate-500">
-                        {formatMoney(order.amountCents, settings.global.currencyPrefix)} · {settings.global.purchasePaymentLabel} · {expired ? settings.global.orderExpiredText : `${settings.global.orderExpiresPrefix} ${getOrderExpiresAt(order).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`}
+                        {formatMoney(order.amountCents, settings.global.currencyPrefix)} · {order.channel === "wechat" ? settings.global.wechatPaymentLabel : settings.global.purchasePaymentLabel} · {expired ? settings.global.orderExpiredText : `${settings.global.orderExpiresPrefix} ${getOrderExpiresAt(order).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`}
                       </p>
                     </div>
                     {expired ? (
