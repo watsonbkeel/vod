@@ -217,6 +217,11 @@ model MediaAsset {
   processingStatus String      @default("uploaded")
   processingError  String?
   processedAt      DateTime?
+  relayObjectPath   String?
+  relaySizeBytes    BigInt?
+  relayStatus       String      @default("pending")
+  relayError        String?
+  relayReadyAt      DateTime?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   lessons          Lesson[]

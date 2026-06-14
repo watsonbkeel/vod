@@ -17,6 +17,7 @@
     "media:faststart": "tsx scripts/process-media-faststart-worker.ts",
     "media:faststart:local": "tsx scripts/process-media-faststart.ts",
     "media:faststart:worker": "tsx scripts/process-media-faststart-worker.ts",
+    "media:sync-relay": "tsx scripts/sync-media-relay.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",

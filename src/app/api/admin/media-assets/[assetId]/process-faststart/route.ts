@@ -29,6 +29,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ as
       width: asset.width,
       height: asset.height,
       bitrate: asset.bitrate,
+      relayStatus: asset.relayStatus,
+      relayObjectPath: asset.relayObjectPath,
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : "视频处理失败", 500);

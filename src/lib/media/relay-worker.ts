@@ -2,6 +2,7 @@ import type { MediaAsset } from "@prisma/client";
 import { getCosClient, getCosObjectUrl, getCosSignExpiresSeconds } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
 import { getAppOrigin } from "@/lib/urls";
+import { relayObjectPath } from "./relay-playback";
 import { processedMp4ObjectKey } from "./processing";
 
 type DispatchOptions = {
@@ -21,6 +22,8 @@ type CallbackSuccessPayload = {
   width?: number | null;
   height?: number | null;
   bitrate?: number | null;
+  relayObjectPath?: string | null;
+  relaySizeBytes?: number | null;
 };
 
 type CallbackFailurePayload = {
@@ -89,6 +92,7 @@ export async function dispatchMediaAssetFaststartToWorker(assetId: string, optio
   }
 
   const targetObjectKey = processedMp4ObjectKey(asset.id);
+  const targetRelayObjectPath = relayObjectPath(asset.id);
   const sourceGetUrl = getCosObjectUrl({
     bucket: asset.bucket,
     region: asset.region,
@@ -106,7 +110,7 @@ export async function dispatchMediaAssetFaststartToWorker(assetId: string, optio
 
   await prisma.mediaAsset.update({
     where: { id: asset.id },
-    data: { processingStatus: "queued", processingError: null },
+    data: { processingStatus: "queued", processingError: null, relayStatus: "queued", relayError: null },
   });
 
   try {
@@ -120,6 +124,7 @@ export async function dispatchMediaAssetFaststartToWorker(assetId: string, optio
         assetId: asset.id,
         sourceObjectKey: asset.objectKey,
         targetObjectKey,
+        relayObjectPath: targetRelayObjectPath,
         sourceGetUrl,
         targetPutUrl,
         callbackUrl: getCallbackUrl(options.callbackUrl),
@@ -166,6 +171,8 @@ export async function applyMediaWorkerCallback(payload: MediaWorkerCallbackPaylo
       data: {
         processingStatus: "failed",
         processingError: redactSensitive(payload.error || "worker 处理失败").slice(0, 500),
+        relayStatus: "failed",
+        relayError: redactSensitive(payload.error || "worker 处理失败").slice(0, 500),
       },
     });
   }
@@ -188,6 +195,11 @@ export async function applyMediaWorkerCallback(payload: MediaWorkerCallbackPaylo
     data: {
       playMp4ObjectKey: expectedObjectKey,
       playMp4SizeBytes: BigInt(sizeBytes),
+      relayObjectPath: payload.relayObjectPath ?? relayObjectPath(asset.id),
+      relaySizeBytes: BigInt(payload.relaySizeBytes ?? payload.sizeBytes ?? sizeBytes),
+      relayStatus: "ready",
+      relayError: null,
+      relayReadyAt: new Date(),
       durationSec: payload.durationSec ?? null,
       bitrate: payload.bitrate ?? null,
       videoCodec: payload.videoCodec ?? null,
@@ -200,4 +212,3 @@ export async function applyMediaWorkerCallback(payload: MediaWorkerCallbackPaylo
     },
   });
 }
-

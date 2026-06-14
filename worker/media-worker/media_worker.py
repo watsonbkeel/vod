@@ -16,6 +16,7 @@ TOKEN = os.environ.get("MEDIA_WORKER_TOKEN", "")
 BIND_HOST = os.environ.get("MEDIA_WORKER_BIND_HOST", "100.117.92.13")
 PORT = int(os.environ.get("MEDIA_WORKER_PORT", "7319"))
 WORK_DIR = Path(os.environ.get("MEDIA_WORK_DIR", "/root/vod"))
+MEDIA_STORE_DIR = Path(os.environ.get("MEDIA_STORE_DIR", "/var/www/vod-media"))
 FFMPEG = os.environ.get("MEDIA_FFMPEG_PATH", "/root/vod/bin/ffmpeg")
 FFPROBE = os.environ.get("MEDIA_FFPROBE_PATH", "/root/vod/bin/ffprobe")
 CURL_LIMIT_RATE = os.environ.get("MEDIA_CURL_LIMIT_RATE", "120M")
@@ -97,6 +98,15 @@ def check_free_disk():
         raise RuntimeError(f"free disk {free_mb}MB below threshold {MIN_FREE_DISK_MB}MB")
 
 
+def safe_relay_object_path(value, asset_id):
+    path = value.strip() if isinstance(value, str) and value.strip() else f"videos/{asset_id}/index.mp4"
+    if path.startswith("/") or ".." in Path(path).parts:
+        raise ValueError("invalid relayObjectPath")
+    if not path.endswith(".mp4"):
+        raise ValueError("relayObjectPath must end with .mp4")
+    return path
+
+
 def callback(job, payload):
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
@@ -155,6 +165,8 @@ def process_job(job):
     output_path = job_dir / "index.mp4"
     download_config_path = job_dir / "download.curl"
     upload_config_path = job_dir / "upload.curl"
+    relay_object_path = safe_relay_object_path(job.get("relayObjectPath"), asset_id)
+    relay_output_path = MEDIA_STORE_DIR / relay_object_path
 
     try:
         log(f"start {asset_id}")
@@ -190,6 +202,9 @@ def process_job(job):
         write_curl_config(upload_config_path, job["targetPutUrl"], upload_file=output_path)
         run_command(["curl", "--config", str(upload_config_path)], job_dir)
         size_bytes = output_path.stat().st_size
+        relay_output_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(output_path, relay_output_path)
+        relay_output_path.chmod(0o644)
         callback(
             job,
             {
@@ -197,6 +212,8 @@ def process_job(job):
                 "status": "mp4_ready",
                 "targetObjectKey": job["targetObjectKey"],
                 "sizeBytes": size_bytes,
+                "relayObjectPath": relay_object_path,
+                "relaySizeBytes": relay_output_path.stat().st_size,
                 **metadata,
             },
         )
@@ -246,6 +263,7 @@ class Handler(BaseHTTPRequestHandler):
                 "assetId": require_string(payload, "assetId"),
                 "sourceObjectKey": require_string(payload, "sourceObjectKey"),
                 "targetObjectKey": require_string(payload, "targetObjectKey"),
+                "relayObjectPath": payload.get("relayObjectPath"),
                 "sourceGetUrl": require_string(payload, "sourceGetUrl"),
                 "targetPutUrl": require_string(payload, "targetPutUrl"),
                 "callbackUrl": require_string(payload, "callbackUrl"),
@@ -268,6 +286,7 @@ def main():
         raise SystemExit("MEDIA_WORKER_TOKEN is required")
     if not WORK_DIR.exists():
         raise SystemExit(f"{WORK_DIR} does not exist")
+    MEDIA_STORE_DIR.mkdir(parents=True, exist_ok=True)
 
     threading.Thread(target=worker_loop, daemon=True).start()
     server = ThreadingHTTPServer((BIND_HOST, PORT), Handler)

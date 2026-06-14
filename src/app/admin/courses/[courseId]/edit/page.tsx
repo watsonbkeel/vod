@@ -83,6 +83,9 @@ export default async function EditCoursePage({ params }: EditCoursePageProps) {
                               processingStatus: lesson.mediaAsset.processingStatus,
                               playMp4ObjectKey: lesson.mediaAsset.playMp4ObjectKey,
                               processingError: lesson.mediaAsset.processingError,
+                              relayStatus: lesson.mediaAsset.relayStatus,
+                              relayObjectPath: lesson.mediaAsset.relayObjectPath,
+                              relayError: lesson.mediaAsset.relayError,
                             }
                           : null
                       }

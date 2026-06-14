@@ -3,6 +3,7 @@ import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
 import { canUseMockMedia, checkCosObject, getCosObjectUrl, getCosSignExpiresSeconds, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
+import { getRelayPlaybackUrl, getRelayPlayExpiresSeconds, hasMediaRelayPlayback } from "@/lib/media/relay-playback";
 import { getAppUrl } from "@/lib/urls";
 
 const playUrlSchema = z.object({
@@ -15,6 +16,17 @@ function cosUnavailableError() {
 
 function getPlayableObjectKey(mediaAsset: { objectKey: string; playMp4ObjectKey?: string | null; processingStatus?: string | null }) {
   return mediaAsset.processingStatus === "mp4_ready" && mediaAsset.playMp4ObjectKey ? mediaAsset.playMp4ObjectKey : mediaAsset.objectKey;
+}
+
+function getPlayableRelayUrl(mediaAsset: { relayStatus?: string | null; relayObjectPath?: string | null }) {
+  if (mediaAsset.relayStatus !== "ready" || !mediaAsset.relayObjectPath || !hasMediaRelayPlayback()) {
+    return null;
+  }
+
+  return getRelayPlaybackUrl({
+    objectPath: mediaAsset.relayObjectPath,
+    expiresIn: getRelayPlayExpiresSeconds(),
+  });
 }
 
 async function findPlayableLesson(lessonId: string, userId: string) {
@@ -69,6 +81,7 @@ export async function POST(request: Request) {
   }
 
   const expiresIn = getCosSignExpiresSeconds();
+  const relayUrl = getPlayableRelayUrl(result.mediaAsset);
 
   const hasCos = hasCosCredentials();
 
@@ -85,6 +98,31 @@ export async function POST(request: Request) {
   }
 
   const objectKey = getPlayableObjectKey(result.mediaAsset);
+  const cosPlayUrl = getCosObjectUrl({
+    bucket: result.mediaAsset.bucket,
+    region: result.mediaAsset.region,
+    objectKey,
+    method: "GET",
+    expiresIn,
+  });
+
+  if (relayUrl) {
+    return jsonOk({
+      lessonId: result.lesson.id,
+      courseId: result.lesson.courseId,
+      assetId: result.mediaAsset.id,
+      bucket: result.mediaAsset.bucket,
+      region: result.mediaAsset.region,
+      objectKey,
+      playUrl: relayUrl,
+      proxyPlayUrl: cosPlayUrl,
+      streamMode: "redirect",
+      fallbackStreamMode: "redirect",
+      source: "relay",
+      expiresIn: getRelayPlayExpiresSeconds(),
+    });
+  }
+
   const object = await checkCosObject({
     bucket: result.mediaAsset.bucket,
     region: result.mediaAsset.region,
@@ -102,13 +140,7 @@ export async function POST(request: Request) {
     bucket: result.mediaAsset.bucket,
     region: result.mediaAsset.region,
     objectKey,
-    playUrl: getCosObjectUrl({
-      bucket: result.mediaAsset.bucket,
-      region: result.mediaAsset.region,
-      objectKey,
-      method: "GET",
-      expiresIn,
-    }),
+    playUrl: cosPlayUrl,
     proxyPlayUrl: getAppUrl(`/api/lessons/play-url?lessonId=${encodeURIComponent(result.lesson.id)}`, request).toString(),
     streamMode: "redirect",
     fallbackStreamMode: "proxy",
@@ -147,6 +179,12 @@ export async function GET(request: Request) {
   }
 
   const expiresIn = getCosSignExpiresSeconds();
+  const relayUrl = getPlayableRelayUrl(result.mediaAsset);
+
+  if (relayUrl) {
+    return Response.redirect(relayUrl);
+  }
+
   const objectKey = getPlayableObjectKey(result.mediaAsset);
   const signedUrl = getCosObjectUrl({
     bucket: result.mediaAsset.bucket,

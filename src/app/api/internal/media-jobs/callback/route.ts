@@ -14,6 +14,8 @@ const callbackSchema = z.discriminatedUnion("status", [
     width: z.number().int().positive().nullable().optional(),
     height: z.number().int().positive().nullable().optional(),
     bitrate: z.number().int().positive().nullable().optional(),
+    relayObjectPath: z.string().trim().min(1).nullable().optional(),
+    relaySizeBytes: z.number().int().positive().nullable().optional(),
   }),
   z.object({
     assetId: z.string().trim().min(1),
@@ -48,4 +50,3 @@ export async function POST(request: Request) {
     return jsonError("媒体任务回调处理失败", 400);
   }
 }
-

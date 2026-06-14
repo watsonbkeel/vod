@@ -50,12 +50,17 @@ type CurrentMedia = {
   processingStatus: string;
   playMp4ObjectKey: string | null;
   processingError: string | null;
+  relayStatus: string;
+  relayObjectPath: string | null;
+  relayError: string | null;
 };
 
 type ProcessFaststartResponse = {
   assetId: string;
   processingStatus: string;
   playMp4ObjectKey: string | null;
+  relayStatus: string | null;
+  relayObjectPath: string | null;
 };
 
 type UploadPhase = "creating" | "uploading" | "confirming" | "binding" | "listing" | "processing" | "";
@@ -387,7 +392,10 @@ export function LessonMediaForm({
           <p className="break-all">源文件：{currentMedia.objectKey}</p>
           <p>处理状态：{currentMedia.processingStatus}</p>
           {currentMedia.playMp4ObjectKey ? <p className="break-all text-emerald-700">优化播放文件：{currentMedia.playMp4ObjectKey}</p> : null}
+          <p>香港播放同步：{currentMedia.relayStatus}</p>
+          {currentMedia.relayObjectPath ? <p className="break-all text-emerald-700">香港本地文件：{currentMedia.relayObjectPath}</p> : null}
           {currentMedia.processingError ? <p className="break-all text-red-600">失败原因：{currentMedia.processingError}</p> : null}
+          {currentMedia.relayError ? <p className="break-all text-red-600">香港同步失败：{currentMedia.relayError}</p> : null}
           <button
             type="button"
             disabled={loading}
