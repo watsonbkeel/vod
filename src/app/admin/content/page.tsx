@@ -1,5 +1,6 @@
 import { AdminShell } from "@/components/admin-shell";
 import { requireAdminSession } from "@/lib/auth/admin";
+import { getWeifutongPaymentConfig } from "@/lib/payment-settings";
 import { getSiteSettings } from "@/lib/site-settings";
 import { updateSiteConfig } from "./actions";
 
@@ -38,7 +39,7 @@ function Section({ title, description, children }: { title: string; description?
 
 export default async function AdminContentPage() {
   await requireAdminSession();
-  const config = await getSiteSettings();
+  const [config, paymentConfig] = await Promise.all([getSiteSettings(), getWeifutongPaymentConfig()]);
 
   return (
     <AdminShell title="站点内容">
@@ -72,6 +73,18 @@ export default async function AdminContentPage() {
           <TextArea label="SEO 描述" name="global.siteDescription" value={config.global.siteDescription} />
           <TextInput label="OG 分享标题" name="global.ogTitle" value={config.global.ogTitle} />
           <TextArea label="OG 分享描述" name="global.ogDescription" value={config.global.ogDescription} />
+        </Section>
+
+        <Section title="威富通支付配置" description="不同项目部署后可在这里填自己的商户信息。留空会继续使用服务器环境变量作为兜底。">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="网关地址" name="payment.weifutong.gatewayUrl" value={paymentConfig.gatewayUrl} hint="例如威富通/Swiftpass 的统一下单网关 URL。" />
+            <TextInput label="商户号 mch_id" name="payment.weifutong.merchantId" value={paymentConfig.merchantId} />
+            <TextInput label="签名密钥 key" name="payment.weifutong.key" value={paymentConfig.key} type="password" hint="保存后用于下单、查询和回调验签；不要填到公开页面。" />
+            <TextInput label="币种" name="payment.weifutong.currency" value={paymentConfig.currency} hint="例如 HKD。为空时使用环境变量兜底。" />
+            <TextInput label="支付宝 service" name="payment.weifutong.alipayService" value={paymentConfig.alipayService} />
+            <TextInput label="微信 service" name="payment.weifutong.wechatService" value={paymentConfig.wechatService} />
+            <TextInput label="支付宝 payment_inst" name="payment.weifutong.alipayPaymentInst" value={paymentConfig.alipayPaymentInst} hint="香港币种常用 ALIPAYCN；不需要时可留空。" />
+          </div>
         </Section>
 
         <Section title="首页">

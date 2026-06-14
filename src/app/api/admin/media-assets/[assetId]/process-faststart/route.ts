@@ -1,7 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { getAdminSession } from "@/lib/auth/admin";
-import { hasCosCredentials } from "@/lib/cos/client";
-import { dispatchMediaAssetFaststartToWorker } from "@/lib/media/relay-worker";
+import { processMediaAssetFaststart } from "@/lib/media/processing";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ assetId: string }> }) {
   const admin = await getAdminSession();
@@ -10,14 +9,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ as
     return jsonError("请先登录后台", 401);
   }
 
-  if (!hasCosCredentials()) {
-    return jsonError("COS 存储未配置，无法处理视频", 503);
-  }
-
   const { assetId } = await params;
 
   try {
-    const asset = await dispatchMediaAssetFaststartToWorker(assetId, { force: true });
+    const asset = await processMediaAssetFaststart(assetId);
 
     return jsonOk({
       assetId: asset.id,

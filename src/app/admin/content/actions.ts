@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db";
+import { upsertWeifutongPaymentConfig } from "@/lib/payment-settings";
 import { getDefaultSiteSettings } from "@/lib/site-settings";
 
 const contentSchema = z.object({
@@ -308,4 +309,14 @@ export async function updateSiteConfig(formData: FormData) {
   revalidatePath("/login");
   revalidatePath("/my-courses");
   revalidatePath("/admin/content");
+
+  await upsertWeifutongPaymentConfig({
+    gatewayUrl: getString(formData, "payment.weifutong.gatewayUrl"),
+    merchantId: getString(formData, "payment.weifutong.merchantId"),
+    key: getString(formData, "payment.weifutong.key"),
+    currency: getString(formData, "payment.weifutong.currency"),
+    alipayService: getString(formData, "payment.weifutong.alipayService"),
+    wechatService: getString(formData, "payment.weifutong.wechatService"),
+    alipayPaymentInst: getString(formData, "payment.weifutong.alipayPaymentInst"),
+  });
 }

@@ -1,5 +1,5 @@
 import { parseWeifutongXml, postWeifutongXml } from "./xml";
-import { getWeifutongCurrency, getWeifutongGatewayUrl, getWeifutongKey, getWeifutongMerchantId } from "./config";
+import { getWeifutongAlipayPaymentInst, getWeifutongAlipayService, getWeifutongCurrency, getWeifutongGatewayUrl, getWeifutongKey, getWeifutongMerchantId, getWeifutongWechatService } from "./config";
 
 export type WeifutongChannel = "alipay" | "wechat";
 
@@ -23,20 +23,20 @@ export type WeifutongOrderPayment = {
   raw: Record<string, string>;
 };
 
-function getWeifutongService(channel: WeifutongChannel) {
+async function getWeifutongService(channel: WeifutongChannel) {
   if (channel === "wechat") {
-    return process.env.WEIFUTONG_WECHAT_SERVICE || process.env.WALLYT_WECHAT_SERVICE || "pay.weixin.native.intl";
+    return getWeifutongWechatService();
   }
 
-  return process.env.WEIFUTONG_ALIPAY_SERVICE || process.env.WALLYT_ALIPAY_SERVICE || "pay.alipay.native.intl";
+  return getWeifutongAlipayService();
 }
 
-function getWeifutongPaymentInst() {
-  if (getWeifutongCurrency() !== "HKD") {
+async function getWeifutongPaymentInst() {
+  if ((await getWeifutongCurrency()) !== "HKD") {
     return "";
   }
 
-  return process.env.WEIFUTONG_ALIPAY_PAYMENT_INST || "ALIPAYCN";
+  return getWeifutongAlipayPaymentInst();
 }
 
 function formatWeifutongTime(date: Date) {
@@ -45,13 +45,13 @@ function formatWeifutongTime(date: Date) {
   return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
 }
 
-export function canUseWeifutong() {
-  return Boolean(getWeifutongGatewayUrl() && getWeifutongMerchantId() && getWeifutongKey());
+export async function canUseWeifutong() {
+  return Boolean((await getWeifutongGatewayUrl()) && (await getWeifutongMerchantId()) && (await getWeifutongKey()));
 }
 
 export async function createWeifutongOrder(input: WeifutongOrderInput): Promise<WeifutongOrderPayment> {
-  const gatewayUrl = getWeifutongGatewayUrl();
-  const merchantId = getWeifutongMerchantId();
+  const gatewayUrl = await getWeifutongGatewayUrl();
+  const merchantId = await getWeifutongMerchantId();
 
   if (!gatewayUrl || !merchantId) {
     throw new Error("威富通商户配置不完整");
@@ -60,7 +60,7 @@ export async function createWeifutongOrder(input: WeifutongOrderInput): Promise<
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 10 * 60 * 1000);
   const payload: Record<string, string> = {
-    service: getWeifutongService(input.channel),
+    service: await getWeifutongService(input.channel),
     version: "2.0",
     charset: "UTF-8",
     sign_type: "MD5",
@@ -79,7 +79,7 @@ export async function createWeifutongOrder(input: WeifutongOrderInput): Promise<
 
   if (input.channel === "alipay") {
     payload.callback_url = input.callbackUrl;
-    const paymentInst = getWeifutongPaymentInst();
+    const paymentInst = await getWeifutongPaymentInst();
 
     if (paymentInst) {
       payload.payment_inst = paymentInst;

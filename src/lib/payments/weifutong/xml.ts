@@ -27,13 +27,13 @@ export function parseWeifutongXmlFields(xml: string) {
 }
 
 export async function postWeifutongXml(payload: Record<string, string>) {
-  const gatewayUrl = getWeifutongGatewayUrl();
+  const gatewayUrl = await getWeifutongGatewayUrl();
 
   if (!gatewayUrl) {
     throw new Error("威富通网关配置不完整");
   }
 
-  payload.sign = signWeifutongPayload(payload);
+  payload.sign = await signWeifutongPayload(payload);
 
   const response = await fetch(gatewayUrl, {
     method: "POST",

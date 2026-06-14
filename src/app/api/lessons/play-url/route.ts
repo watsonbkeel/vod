@@ -1,32 +1,32 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
-import { canUseMockMedia, checkCosObject, getCosObjectUrl, getCosSignExpiresSeconds, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
-import { getRelayPlaybackUrl, getRelayPlayExpiresSeconds, hasMediaRelayPlayback } from "@/lib/media/relay-playback";
-import { getAppUrl } from "@/lib/urls";
+import { getLocalMediaPlaybackUrl, getLocalMediaPlayExpiresSeconds, hasLocalMediaPlayback } from "@/lib/media/local-playback";
 
 const playUrlSchema = z.object({
   lessonId: z.string().trim().min(1),
 });
 
-function cosUnavailableError() {
-  return jsonError("视频存储服务暂未配置，请稍后再试", 503);
-}
-
-function getPlayableObjectKey(mediaAsset: { objectKey: string; playMp4ObjectKey?: string | null; processingStatus?: string | null }) {
-  return mediaAsset.processingStatus === "mp4_ready" && mediaAsset.playMp4ObjectKey ? mediaAsset.playMp4ObjectKey : mediaAsset.objectKey;
-}
-
-function getPlayableRelayUrl(mediaAsset: { relayStatus?: string | null; relayObjectPath?: string | null }) {
-  if (mediaAsset.relayStatus !== "ready" || !mediaAsset.relayObjectPath || !hasMediaRelayPlayback()) {
+function getPlayableLocalUrl(mediaAsset: { relayStatus?: string | null; relayObjectPath?: string | null }) {
+  if (mediaAsset.relayStatus !== "ready" || !mediaAsset.relayObjectPath || !hasLocalMediaPlayback()) {
     return null;
   }
 
-  return getRelayPlaybackUrl({
+  return getLocalMediaPlaybackUrl({
     objectPath: mediaAsset.relayObjectPath,
-    expiresIn: getRelayPlayExpiresSeconds(),
+    expiresIn: getLocalMediaPlayExpiresSeconds(),
   });
+}
+
+function getRequiredLocalUrl(mediaAsset: { relayStatus?: string | null; relayObjectPath?: string | null }) {
+  const localUrl = getPlayableLocalUrl(mediaAsset);
+
+  if (!localUrl) {
+    return null;
+  }
+
+  return localUrl;
 }
 
 async function findPlayableLesson(lessonId: string, userId: string) {
@@ -76,75 +76,21 @@ export async function POST(request: Request) {
     return result.error;
   }
 
-  if (!hasCosCredentials() && !canUseMockMedia()) {
-    return cosUnavailableError();
-  }
+  const localUrl = getRequiredLocalUrl(result.mediaAsset);
 
-  const expiresIn = getCosSignExpiresSeconds();
-  const relayUrl = getPlayableRelayUrl(result.mediaAsset);
-
-  const hasCos = hasCosCredentials();
-
-  if (!hasCos) {
-    return jsonOk({
-      lessonId: result.lesson.id,
-      courseId: result.lesson.courseId,
-      assetId: result.mediaAsset.id,
-      playUrl: getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request).toString(),
-      proxyPlayUrl: getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request).toString(),
-      streamMode: "redirect",
-      expiresIn,
-    });
-  }
-
-  const objectKey = getPlayableObjectKey(result.mediaAsset);
-  const cosPlayUrl = getCosObjectUrl({
-    bucket: result.mediaAsset.bucket,
-    region: result.mediaAsset.region,
-    objectKey,
-    method: "GET",
-    expiresIn,
-  });
-
-  if (relayUrl) {
-    return jsonOk({
-      lessonId: result.lesson.id,
-      courseId: result.lesson.courseId,
-      assetId: result.mediaAsset.id,
-      bucket: result.mediaAsset.bucket,
-      region: result.mediaAsset.region,
-      objectKey,
-      playUrl: relayUrl,
-      proxyPlayUrl: cosPlayUrl,
-      streamMode: "redirect",
-      fallbackStreamMode: "redirect",
-      source: "relay",
-      expiresIn: getRelayPlayExpiresSeconds(),
-    });
-  }
-
-  const object = await checkCosObject({
-    bucket: result.mediaAsset.bucket,
-    region: result.mediaAsset.region,
-    objectKey,
-  });
-
-  if (!object.ok) {
-    return jsonError("COS 视频对象不存在或无法访问，请重新上传并绑定该课时", object.statusCode === 404 ? 404 : 502);
+  if (!localUrl) {
+    return jsonError(hasLocalMediaPlayback() ? "本机视频还在处理或尚未发布，请稍后再试" : "本机视频播放服务暂未配置", hasLocalMediaPlayback() ? 404 : 503);
   }
 
   return jsonOk({
     lessonId: result.lesson.id,
     courseId: result.lesson.courseId,
     assetId: result.mediaAsset.id,
-    bucket: result.mediaAsset.bucket,
-    region: result.mediaAsset.region,
-    objectKey,
-    playUrl: cosPlayUrl,
-    proxyPlayUrl: getAppUrl(`/api/lessons/play-url?lessonId=${encodeURIComponent(result.lesson.id)}`, request).toString(),
+    objectKey: result.mediaAsset.relayObjectPath,
+    playUrl: localUrl,
     streamMode: "redirect",
-    fallbackStreamMode: "proxy",
-    expiresIn,
+    source: "local",
+    expiresIn: getLocalMediaPlayExpiresSeconds(),
   });
 }
 
@@ -168,53 +114,11 @@ export async function GET(request: Request) {
     return result.error;
   }
 
-  const hasCos = hasCosCredentials();
+  const localUrl = getRequiredLocalUrl(result.mediaAsset);
 
-  if (!hasCos && !canUseMockMedia()) {
-    return cosUnavailableError();
+  if (localUrl) {
+    return Response.redirect(localUrl);
   }
 
-  if (!hasCos) {
-    return Response.redirect(getAppUrl(`/api/mock-media/${result.mediaAsset.id}`, request));
-  }
-
-  const expiresIn = getCosSignExpiresSeconds();
-  const relayUrl = getPlayableRelayUrl(result.mediaAsset);
-
-  if (relayUrl) {
-    return Response.redirect(relayUrl);
-  }
-
-  const objectKey = getPlayableObjectKey(result.mediaAsset);
-  const signedUrl = getCosObjectUrl({
-    bucket: result.mediaAsset.bucket,
-    region: result.mediaAsset.region,
-    objectKey,
-    method: "GET",
-    expiresIn,
-  });
-  const upstream = await fetch(signedUrl, {
-    headers: request.headers.get("range") ? { Range: request.headers.get("range") as string } : undefined,
-  });
-
-  if (!upstream.ok && upstream.status !== 206) {
-    return jsonError("获取视频流失败", upstream.status);
-  }
-
-  const headers = new Headers();
-  headers.set("Content-Type", upstream.headers.get("content-type") || result.mediaAsset.mimeType || "video/mp4");
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("Accept-Ranges", upstream.headers.get("accept-ranges") || "bytes");
-
-  for (const key of ["content-length", "content-range"]) {
-    const value = upstream.headers.get(key);
-    if (value) {
-      headers.set(key, value);
-    }
-  }
-
-  return new Response(upstream.body, {
-    status: upstream.status,
-    headers,
-  });
+  return jsonError(hasLocalMediaPlayback() ? "本机视频还在处理或尚未发布，请稍后再试" : "本机视频播放服务暂未配置", hasLocalMediaPlayback() ? 404 : 503);
 }

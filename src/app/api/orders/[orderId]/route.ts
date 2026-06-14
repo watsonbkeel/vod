@@ -31,11 +31,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
       const payment = await queryWeifutongOrder(currentOrder.merchantOrderNo);
 
       if (payment.signatureValid && payment.tradeState === "SUCCESS") {
+        const [merchantId, currency] = await Promise.all([getWeifutongMerchantId(), getWeifutongCurrency()]);
         const confirmation = confirmWeifutongPaidPayload(payment.raw, {
           merchantOrderNo: currentOrder.merchantOrderNo,
           amountCents: currentOrder.amountCents,
-          merchantId: getWeifutongMerchantId(),
-          currency: getWeifutongCurrency(),
+          merchantId,
+          currency,
         });
 
         if (!confirmation.ok) {

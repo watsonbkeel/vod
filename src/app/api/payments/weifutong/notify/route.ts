@@ -7,7 +7,7 @@ import { verifyWeifutongSignature } from "@/lib/payments/weifutong/sign";
 
 export async function POST(request: Request) {
   const payload = await parseWeifutongNotificationPayload(request);
-  const signatureValid = verifyWeifutongSignature(payload);
+  const signatureValid = await verifyWeifutongSignature(payload);
   const merchantOrderNo = payload.out_trade_no || payload.outTradeNo || payload.merchantOrderNo;
 
   const callbackLog = await prisma.paymentCallbackLog.create({
@@ -32,11 +32,12 @@ export async function POST(request: Request) {
     return new Response("fail", { status: 404 });
   }
 
+  const [merchantId, currency] = await Promise.all([getWeifutongMerchantId(), getWeifutongCurrency()]);
   const confirmation = confirmWeifutongPaidPayload(payload, {
     merchantOrderNo,
     amountCents: order.amountCents,
-    merchantId: getWeifutongMerchantId(),
-    currency: getWeifutongCurrency(),
+    merchantId,
+    currency,
   });
 
   if (!confirmation.ok) {

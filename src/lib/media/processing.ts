@@ -2,15 +2,13 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Readable } from "node:stream";
-import type { ReadableStream as NodeReadableStream } from "node:stream/web";
-import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
 import type { MediaAsset } from "@prisma/client";
 import ffmpegStaticPath from "ffmpeg-static";
 import ffprobeStatic from "ffprobe-static";
-import { getCosObjectUrl, getCosSignExpiresSeconds, uploadCosObject } from "../cos/client";
 import { prisma } from "../db";
+import { publishedMediaObjectPath } from "./local-playback";
+import { ensureParentDir, localPublishedFilePath, localSourceFilePath } from "./local-storage";
 
 const execFileAsync = promisify(execFile);
 
@@ -78,40 +76,6 @@ function formatBytes(bytes: number) {
   return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
-function createProgressLogger(log: ProcessMediaLogger | undefined, label: string) {
-  let lastPercent = -1;
-
-  return (progress: { loaded: number; total: number; percent?: number }) => {
-    if (!log) return;
-
-    const percent = progress.total > 0 ? Math.floor((progress.loaded / progress.total) * 100) : Math.floor((progress.percent ?? 0) * 100);
-    if (percent < lastPercent + 5 && percent < 100) return;
-    lastPercent = percent;
-    log(`${label} ${Math.min(100, Math.max(0, percent))}% (${formatBytes(progress.loaded)} / ${formatBytes(progress.total)})`);
-  };
-}
-
-async function downloadToFile(url: string, outputPath: string, log?: ProcessMediaLogger) {
-  const response = await fetch(url);
-
-  if (!response.ok || !response.body) {
-    throw new Error(`下载 COS 原始视频失败（HTTP ${response.status}）`);
-  }
-
-  const total = Number(response.headers.get("content-length")) || 0;
-  const progress = createProgressLogger(log, "下载源视频");
-  let loaded = 0;
-  const source = Readable.fromWeb(response.body as NodeReadableStream<Uint8Array>);
-
-  source.on("data", (chunk: Buffer) => {
-    loaded += chunk.length;
-    progress({ loaded, total });
-  });
-
-  await pipeline(source, fs.createWriteStream(outputPath));
-  progress({ loaded, total: total || loaded });
-}
-
 async function probeVideo(inputPath: string, ffprobePath: string) {
   const { stdout } = await execFileAsync(ffprobePath, ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", inputPath], {
     maxBuffer: 1024 * 1024 * 5,
@@ -155,7 +119,7 @@ export async function processMediaAssetFaststart(assetId: string, options: Proce
   log?.(`开始处理媒体资源 ${asset.id}`);
 
   const workDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), `vod-media-${asset.id}-`));
-  const inputPath = path.join(workDir, "source.mp4");
+  const inputPath = localSourceFilePath(asset.objectKey);
   const outputPath = path.join(workDir, "index.mp4");
   log?.(`临时目录 ${workDir}`);
 
@@ -165,17 +129,8 @@ export async function processMediaAssetFaststart(assetId: string, options: Proce
     log?.(`使用 ffmpeg: ${ffmpegPath}`);
     log?.(`使用 ffprobe: ${ffprobePath}`);
 
-    const sourceUrl = getCosObjectUrl({
-      bucket: asset.bucket,
-      region: asset.region,
-      objectKey: asset.objectKey,
-      method: "GET",
-      expiresIn: getCosSignExpiresSeconds(),
-    });
-
-    await prisma.mediaAsset.update({ where: { id: asset.id }, data: { processingStatus: "downloading_source" } });
-    await downloadToFile(sourceUrl, inputPath, log);
-    log?.(`源视频下载完成：${formatBytes((await fs.promises.stat(inputPath)).size)}`);
+    await fs.promises.access(inputPath, fs.constants.R_OK);
+    log?.(`读取本机源视频：${formatBytes((await fs.promises.stat(inputPath)).size)}`);
 
     await prisma.mediaAsset.update({ where: { id: asset.id }, data: { processingStatus: "probing_source" } });
     const metadata = await probeVideo(inputPath, ffprobePath);
@@ -187,25 +142,24 @@ export async function processMediaAssetFaststart(assetId: string, options: Proce
     log?.(`faststart MP4 已生成：${formatBytes((await fs.promises.stat(outputPath)).size)}`);
 
     const playMp4ObjectKey = processedMp4ObjectKey(asset.id);
-    const uploadProgress = createProgressLogger(log, "上传优化视频");
-
-    await prisma.mediaAsset.update({ where: { id: asset.id }, data: { processingStatus: "uploading_mp4" } });
-    const uploaded = await uploadCosObject({
-      bucket: asset.bucket,
-      region: asset.region,
-      objectKey: playMp4ObjectKey,
-      filePath: outputPath,
-      contentType: "video/mp4",
-      cacheControl: "public, max-age=604800",
-      onProgress: uploadProgress,
-    });
-    log?.(`优化视频上传完成：${playMp4ObjectKey}`);
+    const publishedObjectPath = publishedMediaObjectPath(asset.id);
+    const publishedPath = localPublishedFilePath(publishedObjectPath);
+    await ensureParentDir(publishedPath);
+    await fs.promises.copyFile(outputPath, publishedPath);
+    await fs.promises.chmod(publishedPath, 0o644);
+    const publishedSizeBytes = (await fs.promises.stat(publishedPath)).size;
+    log?.(`优化视频已发布到本机：${publishedObjectPath}`);
 
     const updated = await prisma.mediaAsset.update({
       where: { id: asset.id },
       data: {
         playMp4ObjectKey,
-        playMp4SizeBytes: BigInt(uploaded.sizeBytes),
+        playMp4SizeBytes: BigInt(publishedSizeBytes),
+        relayObjectPath: publishedObjectPath,
+        relaySizeBytes: BigInt(publishedSizeBytes),
+        relayStatus: "ready",
+        relayError: null,
+        relayReadyAt: new Date(),
         durationSec: metadata.durationSec,
         bitrate: metadata.bitrate,
         videoCodec: metadata.videoCodec,
@@ -224,7 +178,7 @@ export async function processMediaAssetFaststart(assetId: string, options: Proce
 
     await prisma.mediaAsset.update({
       where: { id: asset.id },
-      data: { processingStatus: "failed", processingError: message },
+      data: { processingStatus: "failed", processingError: message, relayStatus: "failed", relayError: message },
     });
 
     throw err;

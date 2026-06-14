@@ -1,15 +1,29 @@
-export function getWeifutongGatewayUrl() {
-  return process.env.WEIFUTONG_GATEWAY_URL || process.env.WALLYT_DOMAIN_URL || process.env.WEIFUTONG_DOMAIN_URL || "";
+import { getWeifutongPaymentConfig } from "@/lib/payment-settings";
+
+export async function getWeifutongGatewayUrl() {
+  return (await getWeifutongPaymentConfig()).gatewayUrl;
 }
 
-export function getWeifutongMerchantId() {
-  return process.env.WEIFUTONG_MCH_ID || process.env.WALLYT_MCH_ID || "";
+export async function getWeifutongMerchantId() {
+  return (await getWeifutongPaymentConfig()).merchantId;
 }
 
-export function getWeifutongKey() {
-  return process.env.WEIFUTONG_KEY || process.env.WEIFUTONG_SIGNATURE_KEY || process.env.WALLYT_SIGNATURE_KEY || "";
+export async function getWeifutongKey() {
+  return (await getWeifutongPaymentConfig()).key;
 }
 
-export function getWeifutongCurrency() {
-  return process.env.WEIFUTONG_CURRENCY || process.env.WALLYT_CURRENCY || "";
+export async function getWeifutongCurrency() {
+  return (await getWeifutongPaymentConfig()).currency;
+}
+
+export async function getWeifutongAlipayService() {
+  return (await getWeifutongPaymentConfig()).alipayService;
+}
+
+export async function getWeifutongWechatService() {
+  return (await getWeifutongPaymentConfig()).wechatService;
+}
+
+export async function getWeifutongAlipayPaymentInst() {
+  return (await getWeifutongPaymentConfig()).alipayPaymentInst;
 }

@@ -12,7 +12,7 @@ export type WeifutongTradeQuery = {
 };
 
 export async function queryWeifutongOrder(merchantOrderNo: string): Promise<WeifutongTradeQuery> {
-  const merchantId = getWeifutongMerchantId();
+  const merchantId = await getWeifutongMerchantId();
 
   if (!merchantId) {
     throw new Error("威富通商户配置不完整");
@@ -35,7 +35,7 @@ export async function queryWeifutongOrder(merchantOrderNo: string): Promise<Weif
     resultCode: raw.result_code || "",
     tradeState: raw.trade_state || "",
     transactionId: raw.transaction_id || raw.out_transaction_id || null,
-    signatureValid: verifyWeifutongSignature(raw),
+    signatureValid: await verifyWeifutongSignature(raw),
     raw,
   };
 }

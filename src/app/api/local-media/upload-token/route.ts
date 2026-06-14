@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getAdminSession } from "@/lib/auth/admin";
-import { buildReadableObjectKey, canUseMockMedia, getCosConfig, getCosObjectUrl, getCosSignExpiresSeconds, hasCosCredentials } from "@/lib/cos/client";
 import { prisma } from "@/lib/db";
+import { localSourceObjectKey } from "@/lib/media/local-storage";
 
 const uploadRequestSchema = z.object({
   filename: z.string().trim().min(1).default("video.mp4"),
@@ -18,18 +18,11 @@ export async function POST(request: Request) {
     return jsonError("请先登录后台", 401);
   }
 
-  const hasCos = hasCosCredentials();
-
-  if (!hasCos && !canUseMockMedia()) {
-    return jsonError("COS 存储未配置，无法生成上传地址", 503);
-  }
-
   const body = uploadRequestSchema.parse(await request.json().catch(() => ({})));
-  const { bucket, region } = getCosConfig();
   const filename = body.displayFilename || body.filename;
-  const objectKey = buildReadableObjectKey(filename);
-  const expiresIn = getCosSignExpiresSeconds();
-  const uploadUrl = hasCos ? getCosObjectUrl({ bucket, region, objectKey, method: "PUT", expiresIn }) : null;
+  const bucket = "local";
+  const region = "local";
+  const objectKey = localSourceObjectKey(filename);
   const asset = await prisma.mediaAsset.create({
     data: {
       bucket,
@@ -40,6 +33,7 @@ export async function POST(request: Request) {
       sizeBytes: BigInt(body.sizeBytes),
       status: "pending",
       processingStatus: "pending",
+      relayStatus: "pending",
     },
   });
 
@@ -51,11 +45,11 @@ export async function POST(request: Request) {
     uploadMethod: "putObject",
     status: asset.status,
     upload: {
-      mode: uploadUrl ? "cos" : "mock",
-      method: uploadUrl ? "PUT" : null,
-      url: uploadUrl,
-      headers: uploadUrl ? { "Content-Type": body.mimeType } : null,
-      expiresIn,
+      mode: "local",
+      method: "PUT",
+      url: `/api/local-media/upload?assetId=${encodeURIComponent(asset.id)}`,
+      headers: { "Content-Type": body.mimeType },
+      expiresIn: 0,
     },
   });
 }

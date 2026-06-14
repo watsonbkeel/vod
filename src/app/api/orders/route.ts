@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return jsonError("课程不存在或未上架", 404);
   }
 
-  const useWeifutong = canUseWeifutong();
+  const useWeifutong = await canUseWeifutong();
   const useMockPayment = canUseMockPayments();
 
   if (!useWeifutong && !useMockPayment) {
