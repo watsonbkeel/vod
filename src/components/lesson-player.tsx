@@ -22,15 +22,132 @@ type PlayUrlResponse = {
   fallbackStreamMode?: "redirect" | "proxy";
 };
 
+type PlayCandidate = {
+  url: string;
+  usingProxy: boolean;
+};
+
+const PRIMARY_PROBE_GRACE_MS = 1500;
+const PRIMARY_PROBE_TIMEOUT_MS = 3000;
+const FALLBACK_PROBE_TIMEOUT_MS = 3500;
+const BUFFERING_SWITCH_MS = 5000;
+const BUFFERING_WINDOW_MS = 30000;
+const BUFFERING_MAX_EVENTS = 3;
+
+function probeVideoMetadata(url: string, timeoutMs: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const video = document.createElement("video");
+    let settled = false;
+    const timeout = window.setTimeout(() => {
+      finish(false);
+    }, timeoutMs);
+
+    function cleanup() {
+      window.clearTimeout(timeout);
+      video.removeAttribute("src");
+      video.load();
+      signal?.removeEventListener("abort", abort);
+    }
+
+    function finish(ok: boolean) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+
+      if (ok) {
+        resolve();
+      } else {
+        reject(new Error("视频线路探测超时"));
+      }
+    }
+
+    function abort() {
+      finish(false);
+    }
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+    video.onloadedmetadata = () => finish(true);
+    video.oncanplay = () => finish(true);
+    video.onerror = () => finish(false);
+    signal?.addEventListener("abort", abort, { once: true });
+    video.src = url;
+    video.load();
+  });
+}
+
+async function choosePlayableUrl(primaryUrl: string, fallbackUrl?: string): Promise<PlayCandidate> {
+  if (!fallbackUrl || fallbackUrl === primaryUrl) {
+    return { url: primaryUrl, usingProxy: false };
+  }
+
+  const fallback = fallbackUrl;
+  const primaryController = new AbortController();
+  const fallbackController = new AbortController();
+  const primaryProbe = probeVideoMetadata(primaryUrl, PRIMARY_PROBE_TIMEOUT_MS, primaryController.signal)
+    .then(() => ({ url: primaryUrl, usingProxy: false }))
+    .catch(() => null);
+  let fallbackReady: PlayCandidate | null = null;
+  let fallbackStarted = false;
+
+  function startFallbackProbe() {
+    if (fallbackStarted) return;
+    fallbackStarted = true;
+    void probeVideoMetadata(fallback, FALLBACK_PROBE_TIMEOUT_MS, fallbackController.signal)
+      .then(() => {
+        fallbackReady = { url: fallback, usingProxy: true };
+      })
+      .catch(() => {
+        fallbackReady = null;
+      });
+  }
+
+  const fallbackStartTimer = window.setTimeout(startFallbackProbe, PRIMARY_PROBE_GRACE_MS);
+  let primaryReady: PlayCandidate | null = null;
+
+  try {
+    await new Promise<void>((resolve) => {
+      const primaryTimer = window.setTimeout(resolve, PRIMARY_PROBE_TIMEOUT_MS);
+
+      void primaryProbe.then((result) => {
+        if (!result) return;
+        primaryReady = result;
+        window.clearTimeout(primaryTimer);
+        resolve();
+      });
+    });
+
+    if (primaryReady) {
+      fallbackController.abort();
+      return primaryReady;
+    }
+
+    startFallbackProbe();
+
+    if (fallbackReady) {
+      primaryController.abort();
+      return fallbackReady;
+    }
+
+    return { url: primaryUrl, usingProxy: false };
+  } finally {
+    window.clearTimeout(fallbackStartTimer);
+  }
+}
+
 export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; lessons: LessonItem[] }) {
   const [selectedLessonId, setSelectedLessonId] = useState(lessons[0]?.id ?? "");
   const [playUrl, setPlayUrl] = useState("");
   const [proxyPlayUrl, setProxyPlayUrl] = useState("");
   const [usingProxy, setUsingProxy] = useState(false);
+  const [fallbackStreamMode, setFallbackStreamMode] = useState<PlayUrlResponse["fallbackStreamMode"]>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const resumePositionRef = useRef(0);
+  const bufferingStartedAtRef = useRef<number | null>(null);
+  const bufferingEventsRef = useRef<number[]>([]);
 
   const selectedLesson = useMemo(() => lessons.find((lesson) => lesson.id === selectedLessonId), [lessons, selectedLessonId]);
   const [progressByLesson, setProgressByLesson] = useState<Record<string, { positionSec: number; completed: boolean }>>(() => Object.fromEntries(lessons.map((lesson) => [lesson.id, { positionSec: lesson.positionSec, completed: lesson.completed }])));
@@ -45,9 +162,12 @@ export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; le
       setPlayUrl("");
       setProxyPlayUrl("");
       setUsingProxy(false);
+      setFallbackStreamMode(undefined);
       setVideoReady(false);
       setLoading(true);
       resumePositionRef.current = 0;
+      bufferingStartedAtRef.current = null;
+      bufferingEventsRef.current = [];
 
       try {
         const response = await fetch("/api/lessons/play-url", {
@@ -61,9 +181,11 @@ export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; le
           throw new Error(result.ok ? "获取播放地址失败" : result.error);
         }
 
-        setPlayUrl(result.data.playUrl);
         setProxyPlayUrl(result.data.proxyPlayUrl ?? "");
-        setUsingProxy(result.data.streamMode === "proxy");
+        setFallbackStreamMode(result.data.fallbackStreamMode);
+        const selected = await choosePlayableUrl(result.data.playUrl, result.data.proxyPlayUrl);
+        setPlayUrl(selected.url);
+        setUsingProxy(selected.url === result.data.proxyPlayUrl || result.data.streamMode === "proxy");
       } catch (err) {
         setError(err instanceof Error ? err.message : "获取播放地址失败");
       } finally {
@@ -82,6 +204,25 @@ export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; le
     setPlayUrl(proxyPlayUrl);
     setVideoReady(false);
     setError(reason);
+  }
+
+  function maybeSwitchToProxyForBuffering(video: HTMLVideoElement) {
+    if (fallbackStreamMode !== "proxy" || usingProxy || !proxyPlayUrl) return;
+
+    const now = Date.now();
+    bufferingStartedAtRef.current ??= now;
+    bufferingEventsRef.current = [...bufferingEventsRef.current.filter((time) => now - time <= BUFFERING_WINDOW_MS), now];
+
+    window.setTimeout(() => {
+      if (!bufferingStartedAtRef.current || usingProxy) return;
+
+      const stalledForMs = Date.now() - bufferingStartedAtRef.current;
+      const recentEvents = bufferingEventsRef.current.filter((time) => Date.now() - time <= BUFFERING_WINDOW_MS);
+
+      if (stalledForMs >= BUFFERING_SWITCH_MS || recentEvents.length >= BUFFERING_MAX_EVENTS) {
+        switchToProxy(video, "服务器线路持续缓冲，已切换到备用 COS 线路。");
+      }
+    }, BUFFERING_SWITCH_MS);
   }
 
   async function saveProgress(nextPositionSec: number, nextCompleted = currentProgress.completed) {
@@ -108,11 +249,14 @@ export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; le
               "正在获取播放地址..."
             ) : playUrl ? (
               <div className="relative h-full w-full">
-                {!videoReady ? <div className="absolute inset-0 flex items-center justify-center bg-slate-900 text-sm text-slate-300">正在加载视频流...</div> : null}
-                <video key={playUrl} src={playUrl} controls controlsList="nodownload" preload="metadata" className="h-full w-full" onCanPlay={() => {
+                {!videoReady ? <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900 text-sm text-slate-300">正在加载视频流...</div> : null}
+                <video key={playUrl} src={playUrl} controls controlsList="nodownload" preload="auto" playsInline className="h-full w-full" onCanPlay={() => {
                   setVideoReady(true);
+                  bufferingStartedAtRef.current = null;
                   if (usingProxy) setError("");
                 }} onLoadedMetadata={(event) => {
+                  setVideoReady(true);
+                  bufferingStartedAtRef.current = null;
                   const resumePosition = resumePositionRef.current || currentProgress.positionSec;
 
                   if (resumePosition > 0 && Number.isFinite(event.currentTarget.duration) && resumePosition < event.currentTarget.duration) {
@@ -130,7 +274,11 @@ export function LessonPlayer({ courseTitle, lessons }: { courseTitle: string; le
                   setVideoReady(false);
                   setError("视频加载失败，请刷新重试或联系管理员检查视频文件/COS 访问权限。");
                 }} onStalled={(event) => {
-                  switchToProxy(event.currentTarget, "直连视频缓冲较慢，已切换到兼容播放线路。");
+                  maybeSwitchToProxyForBuffering(event.currentTarget);
+                }} onWaiting={(event) => {
+                  maybeSwitchToProxyForBuffering(event.currentTarget);
+                }} onPlaying={() => {
+                  bufferingStartedAtRef.current = null;
                 }} onTimeUpdate={(event) => {
                   const nextPosition = Math.floor(event.currentTarget.currentTime);
                   if (nextPosition > 0 && nextPosition % 15 === 0 && nextPosition !== currentProgress.positionSec) void saveProgress(nextPosition);

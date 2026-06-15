@@ -148,15 +148,70 @@ function getJsonSchema() {
 }
 
 function extractOutputText(response: unknown) {
-  const output = (response as { output?: Array<{ content?: Array<{ type?: string; text?: string }> }> }).output;
-  const text = output?.flatMap((item) => item.content ?? []).find((item) => item.type === "output_text" && typeof item.text === "string")?.text;
+  const payload = response as {
+    output_text?: unknown;
+    output?: Array<{ content?: Array<{ type?: string; text?: unknown; content?: unknown }> }>;
+    choices?: Array<{ message?: { content?: unknown }; text?: unknown }>;
+  };
 
-  if (text) return text;
+  if (typeof payload.output_text === "string" && payload.output_text.trim()) {
+    return payload.output_text;
+  }
 
-  const fallback = (response as { output_text?: unknown }).output_text;
-  if (typeof fallback === "string") return fallback;
+  const outputText = payload.output
+    ?.flatMap((item) => item.content ?? [])
+    .map((item) => {
+      if (typeof item.text === "string") return item.text;
+      if (typeof item.content === "string") return item.content;
+      return "";
+    })
+    .find((text) => text.trim());
+
+  if (outputText) {
+    return outputText;
+  }
+
+  const choiceText = payload.choices
+    ?.map((choice) => {
+      if (typeof choice.message?.content === "string") return choice.message.content;
+      if (typeof choice.text === "string") return choice.text;
+      return "";
+    })
+    .find((text) => text.trim());
+
+  if (choiceText) {
+    return choiceText;
+  }
 
   throw new Error("AI 批改没有返回文本结果");
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function findGradingResultObject(value: unknown, depth = 0): unknown {
+  if (depth > 8) return null;
+
+  if (isRecord(value)) {
+    if (typeof value.summaryForStudent === "string" && typeof value.summaryForParent === "string") {
+      return value;
+    }
+
+    for (const child of Object.values(value)) {
+      const found = findGradingResultObject(child, depth + 1);
+      if (found) return found;
+    }
+  }
+
+  if (Array.isArray(value)) {
+    for (const child of value) {
+      const found = findGradingResultObject(child, depth + 1);
+      if (found) return found;
+    }
+  }
+
+  return null;
 }
 
 function extractJsonObject(text: string) {
@@ -199,6 +254,18 @@ function extractJsonObject(text: string) {
   throw new Error("AI 批改返回的 JSON 不完整");
 }
 
+function parseGradingPayload(payload: unknown) {
+  const directObject = findGradingResultObject(payload);
+
+  if (directObject) {
+    return gradingResultSchema.parse(directObject);
+  }
+
+  const parsed = JSON.parse(extractJsonObject(extractOutputText(payload)));
+
+  return gradingResultSchema.parse(parsed);
+}
+
 async function callOpenAiForGrading(input: {
   courseTitle: string;
   lessonTitle: string;
@@ -215,10 +282,9 @@ async function callOpenAiForGrading(input: {
     },
     body: JSON.stringify({
       model: getGradingModel(),
-      input: [
-        { role: "system", content: buildSystemPrompt() },
-        { role: "user", content: buildUserPrompt(input) },
-      ],
+      instructions: buildSystemPrompt(),
+      input: buildUserPrompt(input),
+      max_output_tokens: 4000,
       text: {
         format: {
           type: "json_schema",
@@ -236,9 +302,7 @@ async function callOpenAiForGrading(input: {
   }
 
   const payload = await response.json();
-  const parsed = JSON.parse(extractJsonObject(extractOutputText(payload)));
-
-  return gradingResultSchema.parse(parsed);
+  return parseGradingPayload(payload);
 }
 
 export async function gradeHomeworkSubmission(submissionId: string) {
