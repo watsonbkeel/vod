@@ -1,7 +1,8 @@
 # 渠道试听 Migration 风险审查
 
 审查日期：2026-08-29  
-审查范围：`origin/main...caf39d9543397ae22e6470ae335eab751c30b613` 新增的两个 migration。
+FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
+审查范围：最终整合候选相对 `origin/main` 新增的两个渠道试听 migration。
 
 ## 风险扫描结果
 

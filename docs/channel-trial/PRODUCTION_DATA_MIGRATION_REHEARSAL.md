@@ -1,101 +1,95 @@
 # 生产数据副本迁移演练
 
-演练日期：2026-08-29  
-演练边界：未连接生产数据库，未复用生产 PostgreSQL 容器或数据卷，未运行 seed，未修改生产服务。
+日期：2026-08-29（Asia/Hong_Kong）
+FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 
-## 备份可用性审计
+## 边界
 
-当前本机自动备份目录为 `/root/vod/vod/.backups`。最新一份按时间命名的数据库文件是：
+本演练没有连接生产数据库，没有复用生产 PostgreSQL 容器或数据卷，没有执行 `prisma db seed`，没有修改生产 schema，没有切换生产应用，也没有重启 `vod.service`。
 
-```text
-/root/vod/vod/.backups/2026-08-28T16-10-01-633Z/database.dump
-```
-
-文件大小为 `0` 字节，不能用于恢复。2026-07-30 至 2026-08-28 的备份日志均显示：
+生产 PostgreSQL 容器 `vod-local-postgres` 只执行了只读备份。演练使用新建的 PostgreSQL 容器和新建的数据卷：
 
 ```text
-docker exec vod-local-postgres pg_dump ... exited with 1
-pg_dump: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed
-```
-
-最新可验证的非空本机副本是：
-
-```text
-/root/vod/vod/.backups/2026-05-30T16-10-02-409Z/database.dump
-size: 41485 bytes
-sha256: d2cd3b43f3448bb2f15ace342ecc22f047b543e8d2682cddcc859eeb0b81141c
-```
-
-这不是当前生产数据的最新副本，不能替代生产前重新生成的有效备份。备份修复和重新取得当前生产副本是生产迁移前置阻塞项。
-
-## 隔离恢复环境
-
-使用上述历史 dump 恢复到全新容器：
-
-```text
-container: vod-channel-trial-prod-rehearsal-postgres
+container: vod-channel-trial-final-rehearsal-postgres
+volume: vod-channel-trial-final-rehearsal-data
+host port: 127.0.0.1:55435
+database: vod
+user: vod
 image: postgres:16-alpine
-database: vod_channel_trial_rehearsal
-user: vod_rehearsal
-host port: 127.0.0.1:55433
-volume: vod-channel-trial-prod-rehearsal-data
 ```
 
-该容器和卷均为本次演练专用，没有使用 `vod-local-postgres` 或其数据卷。
+## 备份输入
+
+```text
+createdAt: 2026-08-29T07:30:34.376Z
+local dump: /root/vod/production-backups-v3-final-20260829-01/2026-08-29T07-30-34-376Z/database.dump
+sizeBytes: 125577
+sha256: 48abff0e3ac143d2fca38520ae4df5e0ea2198641dd96aa8d34157139e8cba50
+COS prefix: cos://backup-1251741609/vod/2026-08-29T07-30-34-376Z
+```
+
+dump 为 PostgreSQL custom format。使用 `pg_restore` 成功恢复到上述隔离副本。
+
+## 生产迁移历史核对
+
+恢复副本在迁移前包含生产已应用的 10 个 migration，其中包括：
+
+```text
+20260729000100_add_student_showcase
+20260825000100_add_course_list_cover
+```
+
+它们同时存在于最终整合分支的 `prisma/migrations` 和恢复副本的 `_prisma_migrations`，因此没有重命名、重写或重新执行。渠道试听新增的两个 migration 排在它们之后。
 
 ## 迁移前后计数
 
-| 表 | 恢复后、迁移前 | 迁移后 | 结果 |
+| 表 | 迁移前 | 迁移后 | 结果 |
 | --- | ---: | ---: | --- |
-| `User` | 7 | 7 | 保持 |
-| `Course` | 2 | 2 | 保持 |
-| `Lesson` | 16 | 16 | 保持 |
-| `Order` | 12 | 12 | 保持 |
-| `CourseEntitlement` | 5 | 5 | 保持 |
-| `LessonProgress` | 5 | 5 | 保持 |
-| `LessonHomeworkSubmission` | 不存在 | 0 | 由历史迁移新增 |
-| `MediaAsset` | 5 | 5 | 保持 |
-| `Enrollment` | 不存在 | 0 | 由渠道试听 migration 新增 |
+| `User` | 24 | 24 | 保持 |
+| `Course` | 11 | 11 | 保持 |
+| `Lesson` | 241 | 241 | 保持 |
+| `Order` | 37 | 37 | 保持 |
+| `CourseEntitlement` | 28 | 28 | 保持 |
+| `LessonProgress` | 20 | 20 | 保持 |
+| `LessonHomeworkSubmission` | 8 | 8 | 保持 |
+| `MediaAsset` | 16 | 16 | 保持 |
+| `Enrollment` | 不存在 | 0 | 新增表，无历史记录 |
 
-迁移未删除历史表记录，也未自动把旧订单变成 `Enrollment`。迁移后历史副本中有 5 条 `paid` 且没有 `offeringId` 的订单，`Enrollment` 数量仍为 0。
+迁移前存在 19 条 `status = 'paid' AND offeringId IS NULL` 的旧订单；迁移后 `Enrollment` 仍为 0，确认旧 paid 订单不会自动创建班级入班记录。
 
-## 迁移验证
+## 执行结果
 
-在同一隔离容器中创建第二个空数据库并再次恢复历史 dump，用于计时：
+执行：
 
-```text
-database: vod_channel_trial_rehearsal_timed
-migration elapsed: 2216 ms
-database size after migration: 9673751 bytes (9447 kB)
+```bash
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npx prisma migrate deploy
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npx prisma migrate status
 ```
 
 结果：
 
-- `npx prisma migrate deploy`：10 个 migration 全部成功；
-- `npx prisma migrate status`：Database schema is up to date；
-- `npx prisma validate`：通过；
-- `npx prisma generate`：通过；
-- 旧订单没有自动创建 `Enrollment`；
-- 未运行 `prisma db seed`，没有覆盖业务数据。
+```text
+12 migrations found
+2 new migrations applied
+Database schema is up to date
+migrate elapsed: 2321 ms
+database size after migration: 10656791 bytes (10 MB)
+```
 
-在该隔离数据库上还完成：
+迁移后 `_prisma_migrations` 包含 12 个成功记录，无 rollback 记录。
 
-- `npm test`：36/36 通过；
-- `npx tsc --noEmit`：通过；
-- `npm run lint`：通过；
-- `npm run build`：通过；
-- `git diff --check`：通过。
+## 业务演练
 
-## 演练结论
+在同一隔离数据库上运行 PostgreSQL integration tests，验证：
 
-从 schema 和 migration 角度，历史数据升级是加法兼容的，历史表数量没有非预期减少。由于最新备份无效且历史副本截至 2026-05-30，不能据此证明当前生产数据可安全迁移。
+- 有 `offeringId` 的专用 paid 订单首次入班成功；
+- 同一订单重复处理返回同一 `Enrollment`，不会重复入班；
+- 没有 `offeringId` 的旧 paid 订单保持 no-op；
+- 并发报名不超过学生容量；
+- 所有测试数据在测试结束后清理。
 
-生产批准前必须：
+结果：整合测试通过，入班记录最终恢复为 0。
 
-1. 修复备份任务的数据库目标，确保 `pg_dump` 不再连接错误的 socket；
-2. 生成一份当前生产数据库的非空备份；
-3. 对新备份记录大小、SHA-256、manifest 和恢复结果；
-4. 用新副本重做本演练；
-5. 只有演练通过后才执行生产 migration。
+## 结论
 
-本次演练完成后，隔离容器和数据库副本应停止并清理，避免长期保留生产历史数据副本；此操作不涉及任何生产容器或卷。
+基于 2026-08-29 生成的当前生产非空备份，最终整合 migration 在隔离副本上通过。历史数据关键表数量没有非预期减少，旧订单兼容策略符合预期。该结果支持 Stage A 代码和 migration 预部署评估，但不等于生产部署批准。

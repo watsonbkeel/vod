@@ -1,78 +1,82 @@
 # 生产回滚手册
 
-状态：仅供获得明确生产批准后执行。当前未执行。  
-审计日期：2026-08-29
+状态：仅在获得生产操作批准且出现需要回滚的情况时执行。当前未执行。
 
-## 当前回滚能力和限制
+日期：2026-08-29（Asia/Hong_Kong）
+FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 
-现有生产部署使用固定目录 `/root/vod/vod/.next/standalone`，没有版本化 release 目录、原子 symlink 和自动回滚。回滚前必须保留当前运行版本的 `.next`、`public`、当前 commit 记录和数据库备份。
+## 回滚原则
 
-数据库 migration 是加法结构，应用回滚优先保留新表和新 nullable 字段，不执行反向删除 migration。渠道试听可以通过：
+- 应用回滚只切换到已验证的上一 release，不从 dirty 主工作区构建；
+- 数据库只保留新增结构，不执行反向 migration；
+- 渠道试听先通过开关停用，不删除报名、订单、入班、报告和审计数据；
+- 所有操作前记录当前 release、服务状态、数据库备份和日志。
+
+## 自动启动失败回滚
+
+`scripts/deploy-standalone.sh` 在切换 `current` 后启动服务并执行 `systemctl is-active`。启动失败时会把 `current` 原子切回上一 release，并重新启动服务。
+
+检查：
+
+```bash
+readlink -f /root/vod/releases/current
+systemctl is-active vod.service
+journalctl -u vod.service -n 100 --no-pager
+```
+
+如果自动回滚未完成，按以下手工步骤处理。
+
+## 应用版本手工回滚
+
+先列出 release 和 manifest：
+
+```bash
+find /root/vod/releases -mindepth 1 -maxdepth 2 -name RELEASE_MANIFEST -print
+readlink -f /root/vod/releases/current
+```
+
+确认目标 release 的 `RELEASE_MANIFEST` 来自已验证 commit 后执行：
+
+```bash
+systemctl stop vod.service
+ln -s /root/vod/releases/<verified-commit> /root/vod/releases/current.rollback.$$
+mv -Tf /root/vod/releases/current.rollback.$$ /root/vod/releases/current
+systemctl start vod.service
+systemctl is-active vod.service
+curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
+```
+
+不要删除现有 release、不要覆盖 `/root/vod/vod`、不要使用 `git reset --hard` 或 `git checkout --`。
+
+## 新功能快速停用
+
+只有在已批准的生产操作窗口内修改生产环境变量：
 
 ```dotenv
 CHANNEL_TRIAL_ENABLED=false
 CHANNEL_TRIAL_PUBLIC_ENABLED=false
 ```
 
-快速停用，不会影响旧课程、旧订单和既有权益。
-
-## 新功能快速停用
-
-在确认获得生产操作授权后：
+随后按现有服务管理流程重启并检查：
 
 ```bash
-cd /root/vod/vod
-cp .env ".env.rollback-$(date +%Y%m%d-%H%M%S)"
-```
-
-编辑生产环境变量，将两个渠道开关设为 `false`，然后：
-
-```bash
-systemctl restart vod
-systemctl is-active vod
+systemctl restart vod.service
+systemctl is-active vod.service
 curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
 ```
 
-这会关闭公开试听、短链入口和渠道后台模块；不会删除报名、订单、入班或报告数据。
-
-## 应用版本回滚
-
-只有在已确认主工作区有干净、可恢复的旧 release 或旧构建备份时执行。先记录当前状态：
-
-```bash
-cd /root/vod/vod
-git rev-parse HEAD
-systemctl show vod --property=MainPID --property=ExecMainStartTimestamp --no-pager
-cp -a .next "/root/vod/vod/.next.before-rollback-$(date +%Y%m%d-%H%M%S)"
-cp -a public "/root/vod/vod/public.before-rollback-$(date +%Y%m%d-%H%M%S)"
-```
-
-不要在 dirty 主工作区执行 `git reset --hard` 或 `git checkout --`。应由发布负责人准备旧版本干净目录，再按现有 `deploy-standalone.sh` 的构建、静态文件复制和 systemd 重启流程切换。切换后执行：
-
-```bash
-systemctl restart vod
-systemctl is-active vod
-curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
-journalctl -u vod.service -n 100 --no-pager
-```
-
-当前仓库没有安全的“一条命令回到旧构建”脚本；未经发布负责人准备旧构建，不得凭 commit 猜测并覆盖生产目录。
+这会关闭公开试听、短链入口和试听后台，不会删除已经产生的业务数据。
 
 ## 数据库处置
 
-不执行反向 migration，不删除新增表，不删除新增字段，不删除 `PaymentChannel.manual`。原因：
+不要对生产执行反向 migration、`DROP TABLE`、`TRUNCATE` 或 `migrate reset`。本轮 migration 是加法结构，旧应用可以继续读取既有业务数据；如果发生数据异常，先把已验证备份恢复到新的隔离副本分析。
 
-- 可能已有渠道报名、订单、入班或报告写入；
-- 反向删除会损坏历史数据；
-- 关闭功能开关已经可以阻断新入口；
-- 后续重新部署新代码仍可使用加法 schema。
+只有在单独审批、独立副本确认恢复点和业务影响后，才能制定生产数据恢复方案。不要用旧备份直接覆盖生产数据库。
 
-如发生数据异常，应从生产前经验证的数据库备份恢复到独立副本分析；不得直接把旧备份覆盖生产数据库。只有在独立副本确认恢复点和业务影响后，才由负责人制定单独的数据恢复方案。
+## 回滚后验收
 
-## 回滚后旧功能验收
-
-- 首页、课程列表和课程详情可访问；
-- 旧登录、已购课程、学习进度和作业可访问；
-- 微信/支付宝旧订单查询和回调日志没有新增异常；
-- `/trial/<themeSlug>`、`/i/<shortCode>` 在开关关闭时返回 404；
-- `journalctl -u vod.service` 没有连续重启或数据库连接错误。
+- 首页、课程列表、课程详情、登录、我的课程和学生作品可访问；
+- 旧课程支付、订单查询、权益、学习进度、作业和媒体可用；
+- 两个渠道开关关闭时，试听公开路由返回 404；
+- `journalctl -u vod.service` 无连续重启或数据库连接错误；
+- 记录回滚前后 commit、release、服务 MainPID 和健康检查结果。

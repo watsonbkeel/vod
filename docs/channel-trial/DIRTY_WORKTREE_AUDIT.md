@@ -1,6 +1,7 @@
 # 主工作区未提交修改审计
 
 审计时间：2026-08-29（Asia/Hong_Kong）  
+FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 审计对象：`/root/vod/vod`  
 审计方式：只读执行 `git status`、`git diff --stat`、`git diff --name-status` 和未跟踪文件清单。没有清理、stash、commit、reset 或覆盖主工作区。
 
@@ -16,7 +17,7 @@
 - 管理后台 shell；
 - 内容、课程和学生作品功能。
 
-因此，渠道试听候选不应直接覆盖主工作区。生产整合前应先由业务方决定哪些主工作区修改是正式需求，再以独立提交逐项合并并重新生成 migration、测试和构建。
+因此，渠道试听候选不应直接覆盖主工作区。本轮已在独立快照 worktree 中保留并审核这些业务修改，再与渠道试听代码逐段整合；未把主工作区的运行时文件、秘密或临时文件带入最终候选。
 
 ## 分类
 
@@ -66,10 +67,9 @@
 
 `.env` 未出现在 Git 工作区清单中。它包含数据库、COS、支付、AI、会话和内部 worker 凭据，不能复制到 worktree、提交仓库或写入报告。本次审计只记录变量名存在性，不记录值。
 
-## 与本次候选的处理建议
+## 与本次候选的处理结果
 
-1. 保持 `/root/vod/vod` 原样，继续作为业务方当前工作区。
-2. 不把主工作区 dirty 内容复制到 `codex/channel-trial-v02`。
-3. 生产整合前先为课程/学生作品等主工作区修改建立独立提交。
-4. 合并 `prisma/schema.prisma` 时逐段解决字段、关系和 migration 冲突，并在隔离数据库重新迁移。
-5. 未经重新审计和验证，不将主工作区当前状态与渠道试听候选一起部署。
+1. `/root/vod/vod` 仍保持原样，未 commit、stash、reset、clean、checkout 或覆盖。
+2. 主工作区业务修改先形成 `codex/current-business-snapshot` 快照提交，再与渠道试听分支语义合并。
+3. Prisma schema、学生作品 migration、课程页、购买组件和后台导航已逐段解决冲突，并在最新生产备份副本上重新迁移。
+4. 最终部署候选只来自干净的 `/root/vod/vod-channel-trial-integration`，不会从 dirty 主工作区构建。

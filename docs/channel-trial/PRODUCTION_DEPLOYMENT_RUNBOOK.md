@@ -1,119 +1,155 @@
 # 生产部署手册
 
-状态：仅供获得明确生产批准后执行。当前未批准，本文档中的命令没有执行。  
-审计日期：2026-08-29
+状态：仅在收到明确的 Stage A 生产部署批准后执行。当前未执行。
 
-## 当前真实部署方式
+日期：2026-08-29（Asia/Hong_Kong）
+FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 
-- 生产目录：`/root/vod/vod`
-- 当前运行分支：`main`
-- 当前运行 HEAD：`9163d5231df5c7fccb2aae0b1da0f5c2dbef4dfd`
-- 当前候选 commit：`caf39d9543397ae22e6470ae335eab751c30b613`
-- 进程管理：`systemd`，服务名 `vod.service`
-- 服务入口：`/root/vod/vod/.next/standalone/server.js`
-- 监听：`127.0.0.1:13000`
-- 部署脚本：`/root/vod/vod/scripts/deploy-standalone.sh`
+## 目标版本和路径
 
-当前脚本在生产目录直接构建、删除并复制 `.next/standalone` 下的静态目录，然后执行 `systemctl restart vod`。它没有 release 目录、原子 symlink 切换或自动回滚机制。不能把现有脚本描述为原子部署；这属于生产运维残余风险。
-
-## 执行前硬性条件
-
-1. 已收到明确的“批准生产部署”。
-2. 主工作区 dirty 内容已完成单独审查，不得用候选分支覆盖。
-3. 已修复备份任务并取得当前生产数据库的非空 dump。
-4. 当前生产副本迁移演练已用该最新 dump 重做并通过。
-5. 已确认生产 `Course.slug`、试听场次、容量、场地、SMTP 和微信配置。
-6. 先保持：
-
-```dotenv
-CHANNEL_TRIAL_ENABLED=false
-CHANNEL_TRIAL_PUBLIC_ENABLED=false
+```text
+候选分支：codex/channel-trial-integration-v03
+候选 worktree：/root/vod/vod-channel-trial-integration
+候选运行代码：d1d21353e63ef335551eb8fecb041cf8761df24e
+生产目录：/root/vod/vod
+release 根目录：/root/vod/releases
+current 链接：/root/vod/releases/current
+服务：vod.service
+监听：127.0.0.1:13000
 ```
 
-## 预部署检查
+当前生产 `vod.service` 仍指向 `/root/vod/vod/.next/standalone/server.js`。在获得批准前不得修改 unit、执行 `daemon-reload` 或重启服务。
+
+## Stage A 批准前检查
+
+发布负责人必须确认：
+
+1. 已明确批准 Stage A；
+2. [PRODUCTION_BACKUP_REPAIR_REPORT.md](./PRODUCTION_BACKUP_REPAIR_REPORT.md) 中的当前非空备份仍可读取；
+3. [PRODUCTION_DATA_MIGRATION_REHEARSAL.md](./PRODUCTION_DATA_MIGRATION_REHEARSAL.md) 使用最新备份演练通过；
+4. `CHANNEL_TRIAL_ENABLED` 和 `CHANNEL_TRIAL_PUBLIC_ENABLED` 仍为 false 或未配置；
+5. 业务方接受本次候选只开启代码能力，不自动创建班级、试听场次或公开入口。
+
+## 预构建核验
+
+在候选 worktree 执行，不能在 dirty 主工作区构建：
 
 ```bash
-cd /root/vod/vod
-git status --short --branch
-git rev-parse HEAD
-systemctl is-active vod
-systemctl show vod --property=MainPID --property=ExecMainStartTimestamp --no-pager
-curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
+cd /root/vod/vod-channel-trial-integration
+test -z "$(git status --porcelain)"
+test "$(git rev-parse HEAD)" = "d1d21353e63ef335551eb8fecb041cf8761df24e"
+npx prisma validate
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npm test
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npx tsc --noEmit
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npm run lint
+DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npm run build
+git diff --check
 ```
 
-如果 `git status` 仍包含未审查的业务修改，停止部署。不要执行 `git reset`、`git checkout --`、`git clean` 或用 worktree 复制覆盖主目录。
+上面的 `55435` 只是本轮隔离副本示例。实际构建必须显式提供可访问的验证数据库；不能让 Next.js 构建隐式退回 `::1:5432`。获得生产批准后，生产构建可以在已确认的生产环境变量中运行，但只能在批准的操作窗口内执行。
+
+正式切换前再次执行：
+
+```bash
+cd /root/vod/vod-channel-trial-integration
+test -z "$(git status --porcelain)"
+git rev-parse HEAD
+```
+
+## 一次性安装版本化 systemd unit
+
+这一步只在批准后执行一次。它不新增进程管理体系，仍然使用现有 `vod.service`：
+
+```bash
+install -m 0644 /root/vod/vod-channel-trial-integration/deploy/vod.service /etc/systemd/system/vod.service
+systemctl daemon-reload
+```
+
+确认 unit 使用：
+
+```text
+WorkingDirectory=/root/vod/releases/current
+ExecStart=/usr/bin/node /root/vod/releases/current/.next/standalone/server.js
+EnvironmentFile=-/root/vod/vod/.env
+```
+
+不要在这一步打开渠道试听功能开关。
 
 ## 数据库备份和迁移
 
-在生产目录按实际环境执行备份，并验证文件不是空文件。当前备份脚本会根据环境选择数据库目标；执行失败或 dump 为 0 字节必须停止：
+先使用已经修复的唯一备份任务生成并验证新备份：
 
 ```bash
-cd /root/vod/vod
-BACKUP_ENV_FILE=/root/vod/vod/.env npm run backup
-latest_dump="$(find /root/vod/vod/.backups -mindepth 2 -maxdepth 2 -type f -name database.dump -size +0c -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)"
+cd /root/vod/vod-channel-trial-integration
+BACKUP_ENV_FILE=/root/vod/vod/.env \
+BACKUP_WORK_DIR=/root/vod/production-backups \
+npm run backup
+```
+
+检查最新非空 dump：
+
+```bash
+latest_dump="$(find /root/vod/production-backups -mindepth 2 -maxdepth 2 -type f -name database.dump -size +0c -printf '%T@ %p\n' | sort -nr | head -1 | cut -d' ' -f2-)"
 test -n "$latest_dump"
 stat -c '%s %n' "$latest_dump"
 sha256sum "$latest_dump"
 ```
 
-必须使用最新有效 dump 完成独立恢复演练后，再在生产执行：
+确认备份后，且只在生产批准下执行：
 
 ```bash
-cd /root/vod/vod
+cd /root/vod/vod-channel-trial-integration
 npx prisma migrate deploy
 npx prisma migrate status
 ```
 
-不要执行 `prisma db seed`，不要在生产执行 `migrate reset`。
+不要执行 `prisma db seed`、`prisma migrate reset` 或任何反向 migration。
 
-## 构建和当前方式切换
+## 构建、原子切换和健康检查
 
-候选构建应先在 `/root/vod/vod-channel-trial` 完成验证。得到批准且主工作区已形成可部署的干净 release 后，才执行现有部署脚本：
+`scripts/deploy-standalone.sh` 只接受干净 worktree，构建后把 standalone、静态资源和 public 组装到 `/root/vod/releases/<commit>`，再以同一文件系统内的 `current` symlink 原子切换。它会保留上一 release，并在新服务启动失败时切回旧 release。
+
+批准后从候选 worktree执行：
 
 ```bash
-cd /root/vod/vod
-npm run build
-rm -rf .next/standalone/.next/static
-cp -a .next/static .next/standalone/.next/static
-rm -rf .next/standalone/public
-cp -a public .next/standalone/public
-systemctl restart vod
-systemctl is-active vod
-systemctl show vod --property=MainPID --property=ExecMainStartTimestamp --no-pager
+cd /root/vod/vod-channel-trial-integration
+DEPLOY_ENV_FILE=/root/vod/vod/.env \
+DEPLOY_PRODUCTION_ROOT=/root/vod/vod \
+DEPLOY_RELEASE_ROOT=/root/vod/releases \
+DATABASE_URL='<approved-build-database-url>' \
+npm run deploy:standalone
 ```
 
-这一步不是原子切换，会有短暂重启窗口。若业务方要求零停机或原子 release 切换，应先单独批准并实施部署结构改造，不得在本次渠道试听发布时临时引入第二套进程管理。
-
-## 部署后健康和 smoke test
+脚本成功后核验：
 
 ```bash
+systemctl is-active vod.service
+systemctl show vod.service --property=MainPID --property=ExecMainStartTimestamp --no-pager
 curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
 curl --fail --silent --show-error --max-time 10 -I https://v.bkeel.com/
 journalctl -u vod.service -n 100 --no-pager
 ```
 
-保持两个渠道开关关闭时，验证：
+## 旧功能和新功能 smoke test
 
-- 原首页、课程列表、课程详情、登录、我的课程仍可访问；
-- `/trial/<themeSlug>` 和 `/i/<shortCode>` 返回 404；
-- 未登录访问 `/admin/offerings`、`/admin/trials`、`/admin/channel-reports` 不泄露数据；
-- 旧的微信/支付宝下单和已购课程访问链路不回归。
+在开关保持关闭时检查：
 
-## 内部开启顺序
+- 首页、课程列表、课程详情、登录和我的课程；
+- 学生作品列表、作品详情和管理后台原有模块；
+- 旧课程微信/支付宝下单、订单查询、课程权益和学习进度；
+- 作业和媒体播放；
+- `/trial/<themeSlug>` 与 `/i/<shortCode>` 返回 404；
+- 未登录访问试听后台不泄露数据。
 
-1. 在生产环境设置 `CHANNEL_TRIAL_ENABLED=true`，重启 `vod.service`。
-2. 管理员登录后台创建并检查正式课程 `CourseOffering`、试听主题、场次、容量、地点和六条 InviteLink。
-3. 用内部测试数据验证报名、取消、改期、mock/人工付款、重复回调、入班幂等和报告失败降级。
-4. 报名和报告接收人、SMTP、微信联系方式确认无误后，设置 `CHANNEL_TRIAL_PUBLIC_ENABLED=true` 并重启。
-5. 先访问一条内部短链，再发布正式南极圈入口。
+之后由管理员在后台内部配置并验证 `CourseOffering`、试听主题、场次、容量和渠道链接。只有完成 Stage B 确认后，才可单独设置 `CHANNEL_TRIAL_ENABLED=true` 并按负责人要求重启服务；公开入口还需要 Stage C 确认。
 
 ## 补偿命令
 
-发现订单已支付但入班状态不是 `enrolled` 时，在确认数据库和业务范围后执行：
+只在确认影响范围后执行：
 
 ```bash
-cd /root/vod/vod
+cd /root/vod/vod-channel-trial-integration
 npm run channel-trial:reconcile-enrollments
 ```
 
-该命令只处理有 `offeringId` 且未完成入班的已付款订单；旧的无班级 paid 订单应保持 no-op。执行前后应记录受影响订单数量，并检查后台审计日志。不要用它批量改变历史旧订单的课程权益。
+该命令只处理有 `offeringId` 且尚未完成入班的已付款订单。没有 `offeringId` 的旧 paid 订单必须保持 no-op。

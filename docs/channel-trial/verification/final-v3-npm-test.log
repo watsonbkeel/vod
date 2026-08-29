@@ -1,0 +1,325 @@
+
+> vod@0.1.0 test
+> node --import tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: discovers the postgres port from docker command arguments
+ok 1 - discovers the postgres port from docker command arguments
+  ---
+  duration_ms: 1.57241
+  ...
+# Subtest: trial capacity
+    # Subtest: separates student, observer, staff, and venue capacity
+    ok 1 - separates student, observer, staff, and venue capacity
+      ---
+      duration_ms: 8.827123
+      ...
+    # Subtest: rejects a registration when only the observer seat is full
+    ok 2 - rejects a registration when only the observer seat is full
+      ---
+      duration_ms: 0.764205
+      ...
+    # Subtest: normalizes duplicate-registration identity
+    ok 3 - normalizes duplicate-registration identity
+      ---
+      duration_ms: 0.896974
+      ...
+    1..3
+ok 2 - trial capacity
+  ---
+  duration_ms: 13.329592
+  type: 'suite'
+  ...
+# Subtest: channel trial enrollment bridge
+    # Subtest: normalizes a child identity for idempotent enrollment
+    ok 1 - normalizes a child identity for idempotent enrollment
+      ---
+      duration_ms: 4.811518
+      ...
+    # Subtest: does not create an enrollment for a legacy paid order without an offering
+    ok 2 - does not create an enrollment for a legacy paid order without an offering
+      ---
+      duration_ms: 2.70077
+      ...
+    # Subtest: requires a child snapshot when an offering order has no registration
+    ok 3 - requires a child snapshot when an offering order has no registration
+      ---
+      duration_ms: 6.058119
+      ...
+    1..3
+ok 3 - channel trial enrollment bridge
+  ---
+  duration_ms: 16.347442
+  type: 'suite'
+  ...
+# Subtest: channel trial feature flags
+    # Subtest: are disabled by default
+    ok 1 - are disabled by default
+      ---
+      duration_ms: 2.054666
+      ...
+    # Subtest: requires both flags for public pages
+    ok 2 - requires both flags for public pages
+      ---
+      duration_ms: 0.45348
+      ...
+    1..2
+ok 4 - channel trial feature flags
+  ---
+  duration_ms: 5.438904
+  type: 'suite'
+  ...
+# Subtest: channel trial PostgreSQL integration
+    # Subtest: keeps legacy paid orders outside enrollment and makes class enrollment idempotent
+    ok 1 - keeps legacy paid orders outside enrollment and makes class enrollment idempotent
+      ---
+      duration_ms: 420.101646
+      ...
+    # Subtest: does not oversell child capacity under concurrent registrations
+    ok 2 - does not oversell child capacity under concurrent registrations
+      ---
+      duration_ms: 58.164531
+      ...
+    1..2
+ok 5 - channel trial PostgreSQL integration
+  ---
+  duration_ms: 479.837191
+  type: 'suite'
+  ...
+# Subtest: channel invitations
+    # Subtest: defines exactly one article link and five group links
+    ok 1 - defines exactly one article link and five group links
+      ---
+      duration_ms: 11.009669
+      ...
+    1..1
+ok 6 - channel invitations
+  ---
+  duration_ms: 17.27808
+  type: 'suite'
+  ...
+# Subtest: channel report mailer
+    # Subtest: does not require SMTP during build or when configuration is absent
+    ok 1 - does not require SMTP during build or when configuration is absent
+      ---
+      duration_ms: 3.127641
+      ...
+    1..1
+ok 7 - channel report mailer
+  ---
+  duration_ms: 5.125735
+  type: 'suite'
+  ...
+# Subtest: trial classroom observations
+    # Subtest: counts the four quick interaction milestones
+    ok 1 - counts the four quick interaction milestones
+      ---
+      duration_ms: 3.370759
+      ...
+    1..1
+ok 8 - trial classroom observations
+  ---
+  duration_ms: 5.333653
+  type: 'suite'
+  ...
+# Subtest: trial registration input
+    # Subtest: trims user input while preserving optional fields as null
+    ok 1 - trims user input while preserving optional fields as null
+      ---
+      duration_ms: 4.001217
+      ...
+    # Subtest: keeps a source snapshot independent from mutable channel names
+    ok 2 - keeps a source snapshot independent from mutable channel names
+      ---
+      duration_ms: 0.668173
+      ...
+    1..2
+ok 9 - trial registration input
+  ---
+  duration_ms: 7.19402
+  type: 'suite'
+  ...
+# Subtest: channel reports
+    # Subtest: blocks personal information in the public report area
+    ok 1 - blocks personal information in the public report area
+      ---
+      duration_ms: 2.774871
+      ...
+    # Subtest: renders public and internal areas with an explicit boundary
+    ok 2 - renders public and internal areas with an explicit boundary
+      ---
+      duration_ms: 17.842958
+      ...
+    1..2
+ok 10 - channel reports
+  ---
+  duration_ms: 23.212509
+  type: 'suite'
+  ...
+# Subtest: trial access tokens
+    # Subtest: generates high-entropy tokens that can be verified without storing plaintext
+    ok 1 - generates high-entropy tokens that can be verified without storing plaintext
+      ---
+      duration_ms: 2.723189
+      ...
+    1..1
+ok 11 - trial access tokens
+  ---
+  duration_ms: 4.818781
+  type: 'suite'
+  ...
+# Subtest: mock media
+    # Subtest: is disabled in production
+    ok 1 - is disabled in production
+      ---
+      duration_ms: 1.194499
+      ...
+    # Subtest: remains available outside production for local upload and playback checks
+    ok 2 - remains available outside production for local upload and playback checks
+      ---
+      duration_ms: 0.23816
+      ...
+    1..2
+ok 12 - mock media
+  ---
+  duration_ms: 2.873557
+  type: 'suite'
+  ...
+# Subtest: homework markdown parser
+    # Subtest: parses structured lesson homework markdown
+    ok 1 - parses structured lesson homework markdown
+      ---
+      duration_ms: 7.816308
+      ...
+    # Subtest: requires a reflection question
+    ok 2 - requires a reflection question
+      ---
+      duration_ms: 1.699453
+      ...
+    # Subtest: rejects duplicate question ids
+    ok 3 - rejects duplicate question ids
+      ---
+      duration_ms: 1.015984
+      ...
+    1..3
+ok 13 - homework markdown parser
+  ---
+  duration_ms: 13.438056
+  type: 'suite'
+  ...
+# Subtest: playable lessons
+    # Subtest: requires published lessons with uploaded media
+    ok 1 - requires published lessons with uploaded media
+      ---
+      duration_ms: 2.273969
+      ...
+    1..1
+ok 14 - playable lessons
+  ---
+  duration_ms: 3.524968
+  type: 'suite'
+  ...
+# Subtest: money formatting
+    # Subtest: formats HK dollar prefixes without RMB symbols
+    ok 1 - formats HK dollar prefixes without RMB symbols
+      ---
+      duration_ms: 36.710769
+      ...
+    # Subtest: keeps cents only when needed
+    ok 2 - keeps cents only when needed
+      ---
+      duration_ms: 0.602103
+      ...
+    1..2
+ok 15 - money formatting
+  ---
+  duration_ms: 39.778485
+  type: 'suite'
+  ...
+# Subtest: mock payments
+    # Subtest: are disabled in production
+    ok 1 - are disabled in production
+      ---
+      duration_ms: 1.210981
+      ...
+    # Subtest: remain available outside production for local verification
+    ok 2 - remain available outside production for local verification
+      ---
+      duration_ms: 0.274826
+      ...
+    1..2
+ok 16 - mock payments
+  ---
+  duration_ms: 2.997526
+  type: 'suite'
+  ...
+# Subtest: Weifutong payment confirmation
+    # Subtest: accepts a fully matching paid payload
+    ok 1 - accepts a fully matching paid payload
+      ---
+      duration_ms: 1.025482
+      ...
+    # Subtest: rejects an amount mismatch
+    ok 2 - rejects an amount mismatch
+      ---
+      duration_ms: 1.710837
+      ...
+    # Subtest: rejects an order number mismatch
+    ok 3 - rejects an order number mismatch
+      ---
+      duration_ms: 0.307512
+      ...
+    # Subtest: rejects a payload without an explicit paid state
+    ok 4 - rejects a payload without an explicit paid state
+      ---
+      duration_ms: 0.237252
+      ...
+    1..4
+ok 17 - Weifutong payment confirmation
+  ---
+  duration_ms: 3.595159
+  type: 'suite'
+  ...
+# Subtest: Weifutong notification parsing
+    # Subtest: accepts XML callbacks
+    ok 1 - accepts XML callbacks
+      ---
+      duration_ms: 56.486938
+      ...
+    # Subtest: accepts URL-encoded callbacks even when the content type is missing
+    ok 2 - accepts URL-encoded callbacks even when the content type is missing
+      ---
+      duration_ms: 1.153431
+      ...
+    1..2
+ok 18 - Weifutong notification parsing
+  ---
+  duration_ms: 58.283959
+  type: 'suite'
+  ...
+# Subtest: app URLs
+    # Subtest: prefers the configured public APP_URL
+    ok 1 - prefers the configured public APP_URL
+      ---
+      duration_ms: 46.28324
+      ...
+    # Subtest: falls back to forwarded proxy headers
+    ok 2 - falls back to forwarded proxy headers
+      ---
+      duration_ms: 0.829787
+      ...
+    1..2
+ok 19 - app URLs
+  ---
+  duration_ms: 48.552529
+  type: 'suite'
+  ...
+1..19
+# tests 37
+# suites 18
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11510.718678

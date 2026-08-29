@@ -1,0 +1,4 @@
+FINAL_INTEGRATION_COMMIT=d1d21353e63ef335551eb8fecb041cf8761df24e
+SOURCE_WORKTREE=/root/vod/vod-channel-trial-integration
+DATABASE_REHEARSAL=isolated-only
+PRODUCTION_DEPLOYMENT=not-executed
