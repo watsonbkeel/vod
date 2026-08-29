@@ -195,6 +195,40 @@ function getDockerEnv(container, key) {
   return readCommand("docker", ["exec", container, "printenv", key]);
 }
 
+function parsePostgresPortFromArgs(args) {
+  if (!Array.isArray(args)) return 5432;
+
+  for (let index = 0; index < args.length; index += 1) {
+    const value = String(args[index] || "");
+    if (value === "-p" || value === "--port") {
+      const port = Number(args[index + 1]);
+      if (Number.isInteger(port) && port > 0 && port <= 65535) return port;
+    }
+
+    const match = value.match(/^port=(\d+)$/);
+    if (match) {
+      const port = Number(match[1]);
+      if (port > 0 && port <= 65535) return port;
+    }
+  }
+
+  return 5432;
+}
+
+function getContainerPostgresPort(container) {
+  const configuredPort = Number(process.env.BACKUP_POSTGRES_PORT);
+  if (Number.isInteger(configuredPort) && configuredPort > 0 && configuredPort <= 65535) return configuredPort;
+
+  const commandJson = readCommand("docker", ["inspect", "--format", "{{json .Config.Cmd}}", container]);
+  if (!commandJson) return 5432;
+
+  try {
+    return parsePostgresPortFromArgs(JSON.parse(commandJson));
+  } catch {
+    return 5432;
+  }
+}
+
 function getPostgresIdentity(container) {
   return {
     user: process.env.POSTGRES_USER || (container ? getDockerEnv(container, "POSTGRES_USER") : "") || "vod",
@@ -212,7 +246,13 @@ function resolveDatabaseTarget(tool) {
   const container = process.env.BACKUP_POSTGRES_CONTAINER || (dockerContainerExists(DEFAULT_CONTAINER) ? DEFAULT_CONTAINER : "");
 
   if ((mode === "auto" || mode === "container") && container && dockerContainerExists(container)) {
-    return { mode: "container", container, ...getPostgresIdentity(container) };
+    return {
+      mode: "container",
+      container,
+      host: "127.0.0.1",
+      port: getContainerPostgresPort(container),
+      ...getPostgresIdentity(container),
+    };
   }
 
   const composeFile = process.env.BACKUP_COMPOSE_FILE || (fs.existsSync(path.join(ROOT, "docker-compose.prod.yml")) ? "docker-compose.prod.yml" : "docker-compose.yml");
@@ -231,16 +271,42 @@ function resolveDatabaseTarget(tool) {
 
 async function dumpDatabase(filePath) {
   const target = resolveDatabaseTarget("pg_dump");
+  const temporaryPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  fs.rmSync(temporaryPath, { force: true });
 
-  if (target.mode === "host") {
-    await runToFile("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--dbname=${target.databaseUrl}`], filePath);
-  } else if (target.mode === "container") {
-    await runToFile("docker", ["exec", target.container, "pg_dump", "-U", target.user, "-d", target.database, "-Fc", "--no-owner", "--no-privileges"], filePath);
-  } else {
-    await runToFile("docker", ["compose", "-f", target.composeFile, "exec", "-T", "postgres", "pg_dump", "-U", target.user, "-d", target.database, "-Fc", "--no-owner", "--no-privileges"], filePath);
+  try {
+    if (target.mode === "host") {
+      await runToFile("pg_dump", ["--format=custom", "--no-owner", "--no-privileges", `--dbname=${target.databaseUrl}`], temporaryPath);
+    } else if (target.mode === "container") {
+      await runToFile("docker", [
+        "exec",
+        target.container,
+        "pg_dump",
+        "-h",
+        target.host,
+        "-p",
+        String(target.port),
+        "-U",
+        target.user,
+        "-d",
+        target.database,
+        "-Fc",
+        "--no-owner",
+        "--no-privileges",
+      ], temporaryPath);
+    } else {
+      await runToFile("docker", ["compose", "-f", target.composeFile, "exec", "-T", "postgres", "pg_dump", "-U", target.user, "-d", target.database, "-Fc", "--no-owner", "--no-privileges"], temporaryPath);
+    }
+
+    const stat = fs.statSync(temporaryPath);
+    if (stat.size <= 0) throw new Error("Database dump is empty.");
+    fs.renameSync(temporaryPath, filePath);
+  } catch (error) {
+    fs.rmSync(temporaryPath, { force: true });
+    throw error;
   }
 
-  return target;
+  return { ...target, dumpSizeBytes: fs.statSync(filePath).size, dumpExitCode: 0 };
 }
 
 async function restoreDatabase(filePath) {
@@ -330,6 +396,7 @@ module.exports = {
   downloadFile,
   dumpDatabase,
   extractConfigArchive,
+  getContainerPostgresPort,
   getBackupWorkRoot,
   getCosSettings,
   getGitInfo,
@@ -337,6 +404,7 @@ module.exports = {
   loadEnv,
   normalizeBackupPrefix,
   os,
+  parsePostgresPortFromArgs,
   restoreDatabase,
   trimSlashes,
   uploadFile,

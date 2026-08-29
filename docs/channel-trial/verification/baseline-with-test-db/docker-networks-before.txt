@@ -1,0 +1,13 @@
+NETWORK ID     NAME                             DRIVER    SCOPE
+dc56cc4ca6b9   ai-recorder_default              bridge    local
+ff9150ec784a   ai-stack                         bridge    local
+c8fd7e06b5c9   bridge                           bridge    local
+d3e82bc7599c   class-diary-miniapp_default      bridge    local
+6a639abf2c62   edumax-restore-net               bridge    local
+fad2b788fc54   harvesthk-restore-net            bridge    local
+fb461aa77fd5   host                             host      local
+63b0fee88e5b   none                             null      local
+722865b5798d   openwebui-commercial-embed-e2e   bridge    local
+d84db1f0c375   openwebui-searxng                bridge    local
+90c358e973c3   openwebui_default                bridge    local
+d44aeb4fa1c3   vod-bridge                       bridge    local

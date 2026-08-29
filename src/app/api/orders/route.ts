@@ -3,13 +3,17 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
+import { hashAccessToken } from "@/lib/channel-trial/tokens";
 import { prisma } from "@/lib/db";
+import { normalizeTrialIdentity } from "@/lib/channel-trial/capacity";
 import { canUseMockPayments } from "@/lib/payments/mock";
 import { canUseWeifutong, createWeifutongOrder, type WeifutongChannel } from "@/lib/payments/weifutong/order";
 
 const orderSchema = z.object({
   courseId: z.string().trim().min(1),
   channel: z.enum(["wechat", "alipay"]).default("alipay"),
+  offeringId: z.string().trim().min(1).optional(),
+  registrationToken: z.string().trim().min(20).optional(),
 });
 
 function getNotifyUrl() {
@@ -44,6 +48,59 @@ export async function POST(request: Request) {
     return jsonError("课程不存在或未上架", 404);
   }
 
+  let classBinding: {
+    offeringId?: string;
+    registrationId?: string;
+    inviteLinkId?: string;
+    sourceChannel?: string;
+    sourceMedium?: string;
+    sourceContentCode?: string;
+    childNameSnapshot?: string;
+    childAgeSnapshot?: number | null;
+    childGradeSnapshot?: string | null;
+  } = {};
+
+  if (body.offeringId || body.registrationToken) {
+    if (!body.offeringId || !body.registrationToken) {
+      return jsonError("班级购买需要同时提供试听报名信息", 400);
+    }
+
+    const [offering, user, registration] = await Promise.all([
+      prisma.courseOffering.findUnique({ where: { id: body.offeringId } }),
+      prisma.user.findUnique({ where: { id: userId }, select: { phone: true } }),
+      prisma.trialRegistration.findUnique({
+        where: { accessTokenHash: hashAccessToken(body.registrationToken) },
+        include: { inviteLink: { include: { channel: true } } },
+      }),
+    ]);
+
+    if (!offering || offering.courseId !== course.id) {
+      return jsonError("班级不存在或与课程不匹配", 400);
+    }
+    const classOpen = offering.status === "open" || (offering.status === "in_progress" && offering.allowLateEnrollment);
+    if (!classOpen) {
+      return jsonError("该班级当前不接受报名", 400);
+    }
+    if (!registration || !user || normalizeTrialIdentity(registration.parentPhone) !== normalizeTrialIdentity(user.phone)) {
+      return jsonError("试听报名信息与当前账号不匹配", 403);
+    }
+    if (registration.status === "cancelled") {
+      return jsonError("该试听报名已取消", 400);
+    }
+
+    classBinding = {
+      offeringId: offering.id,
+      registrationId: registration.id,
+      inviteLinkId: registration.inviteLinkId ?? undefined,
+      sourceChannel: registration.sourceChannelId ? registration.sourceSnapshot && typeof registration.sourceSnapshot === "object" && "channelCode" in registration.sourceSnapshot ? String(registration.sourceSnapshot.channelCode) : undefined : undefined,
+      sourceMedium: registration.sourceMedium ?? undefined,
+      sourceContentCode: registration.sourceContentCode ?? undefined,
+      childNameSnapshot: registration.childName,
+      childAgeSnapshot: registration.childAge,
+      childGradeSnapshot: registration.childGrade,
+    };
+  }
+
   const useWeifutong = canUseWeifutong();
   const useMockPayment = canUseMockPayments();
 
@@ -55,6 +112,7 @@ export async function POST(request: Request) {
     data: {
       userId,
       courseId: course.id,
+      ...classBinding,
       merchantOrderNo: `VOD${Date.now()}${nanoid(6)}`,
       channel: body.channel,
       amountCents: course.priceCents,

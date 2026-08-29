@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
+import { provisionEnrollmentForPaidOrder } from "@/lib/channel-trial/enrollments";
 import { prisma } from "@/lib/db";
 import { closeExpiredOrder, getOrderExpiresAt } from "@/lib/orders";
 import { ensurePurchaseEntitlement } from "@/lib/entitlements";
@@ -70,6 +71,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
     }
   }
 
+  if (currentOrder.status === "paid" && currentOrder.offeringId && currentOrder.enrollmentStatus !== "enrolled") {
+    await provisionEnrollmentForPaidOrder(prisma, currentOrder.id);
+  }
+
   return jsonOk({
     orderId: currentOrder.id,
     merchantOrderNo: currentOrder.merchantOrderNo,
@@ -78,6 +83,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ord
     amountCents: currentOrder.amountCents,
     paidAt: currentOrder.paidAt,
     closedAt: currentOrder.closedAt,
+    enrollmentStatus: currentOrder.enrollmentStatus,
     createdAt: currentOrder.createdAt,
     expiresAt: getOrderExpiresAt(currentOrder),
     paymentCodeUrl: currentOrder.paymentCodeUrl,

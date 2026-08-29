@@ -1,0 +1,5 @@
+
+> vod@0.1.0 db:seed
+> tsx prisma/seed.ts
+
+exit_code=0

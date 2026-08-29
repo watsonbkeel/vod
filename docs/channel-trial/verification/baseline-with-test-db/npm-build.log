@@ -1,0 +1,68 @@
+
+> vod@0.1.0 build
+> next build
+
+▲ Next.js 16.2.6 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.8s
+  Running TypeScript ...
+  Finished TypeScript in 5.7s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/32) ...
+  Generating static pages using 15 workers (8/32) 
+  Generating static pages using 15 workers (16/32) 
+  Generating static pages using 15 workers (24/32) 
+✓ Generating static pages using 15 workers (32/32) in 703ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /about
+├ ƒ /admin
+├ ƒ /admin/content
+├ ƒ /admin/courses
+├ ƒ /admin/courses/[courseId]/edit
+├ ƒ /admin/login
+├ ƒ /admin/orders
+├ ƒ /admin/progress
+├ ƒ /admin/users
+├ ƒ /api/admin/auth/login
+├ ƒ /api/admin/auth/logout
+├ ƒ /api/admin/cos/videos
+├ ƒ /api/admin/grants
+├ ƒ /api/admin/lessons/[lessonId]/media
+├ ƒ /api/admin/lessons/[lessonId]/media/cos-url
+├ ƒ /api/admin/media-assets/[assetId]/process-faststart
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/password
+├ ƒ /api/auth/sms/send
+├ ƒ /api/auth/sms/verify
+├ ƒ /api/cos/complete-upload
+├ ƒ /api/cos/upload-token
+├ ƒ /api/courses
+├ ƒ /api/debug/weifutong
+├ ƒ /api/internal/media-jobs/callback
+├ ƒ /api/lessons/[lessonId]/homework
+├ ƒ /api/lessons/play-url
+├ ƒ /api/mock-media/[assetId]
+├ ƒ /api/orders
+├ ƒ /api/orders/[orderId]
+├ ƒ /api/orders/[orderId]/mock-pay
+├ ƒ /api/orders/[orderId]/payment-qr
+├ ƒ /api/payments/weifutong/notify
+├ ƒ /api/progress
+├ ƒ /courses
+├ ƒ /courses/[slug]
+├ ƒ /homework/submissions/[submissionId]
+├ ƒ /learn/[courseId]
+├ ƒ /login
+├ ƒ /my-courses
+└ ƒ /orders/[orderId]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+exit_code=0

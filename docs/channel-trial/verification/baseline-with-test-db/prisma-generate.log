@@ -1,0 +1,10 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+
+✔ Generated Prisma Client (v7.8.0) to ./node_modules/@prisma/client in 262ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+
+exit_code=0

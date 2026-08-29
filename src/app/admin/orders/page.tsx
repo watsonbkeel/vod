@@ -3,11 +3,13 @@ import { requireAdminSession } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { getSiteSettings } from "@/lib/site-settings";
+import { isChannelTrialEnabled } from "@/lib/channel-trial/feature-flags";
+import { AdminManualPaymentForm } from "@/components/admin-manual-payment-form";
 
 export default async function AdminOrdersPage() {
   await requireAdminSession();
 
-  const [orders, callbacks, settings] = await Promise.all([
+  const [orders, callbacks, settings, courses, offerings] = await Promise.all([
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
       include: {
@@ -21,6 +23,8 @@ export default async function AdminOrdersPage() {
       take: 20,
     }),
     getSiteSettings(),
+    isChannelTrialEnabled() ? prisma.course.findMany({ where: { status: "published" }, select: { id: true, title: true } }) : Promise.resolve([]),
+    isChannelTrialEnabled() ? prisma.courseOffering.findMany({ where: { status: { in: ["open", "in_progress"] } }, select: { id: true, title: true, courseId: true } }) : Promise.resolve([]),
   ]);
 
   return (
@@ -92,6 +96,7 @@ export default async function AdminOrdersPage() {
           </div>
         </div>
       </div>
+      {isChannelTrialEnabled() ? <div className="mt-6 max-w-xl rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200"><AdminManualPaymentForm courses={courses} offerings={offerings} /></div> : null}
     </AdminShell>
   );
 }

@@ -12,7 +12,7 @@ type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 type OrderView = {
   orderId: string;
   merchantOrderNo: string;
-  channel: "wechat" | "alipay";
+  channel: "wechat" | "alipay" | "manual";
   status: string;
   amountCents: number;
   paidAt: string | null;
@@ -50,7 +50,7 @@ export function OrderResult({ initialOrder, settings }: { initialOrder: OrderVie
   const [remainingMs, setRemainingMs] = useState(() => new Date(initialOrder.expiresAt).getTime() - Date.now());
   const paid = order.status === "paid";
   const closed = order.status === "closed";
-  const paymentLabel = order.channel === "wechat" ? settings.wechatPaymentLabel : settings.purchasePaymentLabel;
+  const paymentLabel = order.channel === "wechat" ? settings.wechatPaymentLabel : order.channel === "manual" ? "人工付款" : settings.purchasePaymentLabel;
   const expiresAtMs = useMemo(() => new Date(order.expiresAt).getTime(), [order.expiresAt]);
 
   useEffect(() => {

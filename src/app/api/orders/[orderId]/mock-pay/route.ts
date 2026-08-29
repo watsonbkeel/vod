@@ -1,5 +1,6 @@
 import { jsonError, jsonOk } from "@/lib/api";
 import { getUserId } from "@/lib/auth/user";
+import { provisionEnrollmentForPaidOrder } from "@/lib/channel-trial/enrollments";
 import { prisma } from "@/lib/db";
 import { ensurePurchaseEntitlement } from "@/lib/entitlements";
 import { canUseMockPayments } from "@/lib/payments/mock";
@@ -43,6 +44,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
         status: "paid",
         thirdPartyOrderNo: `MOCK-${order.merchantOrderNo}`,
         paidAt,
+        enrollmentStatus: order.offeringId ? "queued" : "not_applicable",
       },
     });
 
@@ -55,6 +57,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
 
     return updatedOrder;
   });
+
+  if (paidOrder.offeringId) {
+    await provisionEnrollmentForPaidOrder(prisma, paidOrder.id);
+  }
 
   return jsonOk({ orderId: paidOrder.id, status: paidOrder.status, paidAt: paidOrder.paidAt });
 }
