@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isChannelTrialEnabled } from "@/lib/channel-trial/feature-flags";
 
 const adminNav = [
   { href: "/admin", label: "仪表盘" },
@@ -20,6 +21,13 @@ export function AdminShell({ title, children }: { title: string; children: React
               {item.label}
             </Link>
           ))}
+          {isChannelTrialEnabled() ? (
+            <>
+              <Link href="/admin/offerings" className="block rounded-2xl px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950">正式班级</Link>
+              <Link href="/admin/trials" className="block rounded-2xl px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950">试听与报名</Link>
+              <Link href="/admin/channel-reports" className="block rounded-2xl px-4 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950">渠道简报</Link>
+            </>
+          ) : null}
         </nav>
       </aside>
       <section className="p-4 md:ml-64 md:p-8">
