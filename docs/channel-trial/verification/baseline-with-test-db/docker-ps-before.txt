@@ -1,0 +1,10 @@
+CONTAINER ID   IMAGE                         COMMAND                  CREATED        STATUS                    PORTS                                             NAMES
+46c94d22cec0   ai-recorder-qwen-asr:latest   "/opt/nvidia/nvidia_…"   2 months ago   Up 2 months               80/tcp, 127.0.0.1:3102->3102/tcp                  ai-recorder-asr
+960986a18184   mysql:8.0                     "docker-entrypoint.s…"   2 months ago   Up 2 months (healthy)     33060/tcp, 127.0.0.1:13306->3306/tcp              ai-recorder-mysql
+4a0926dc9858   postgres:16-alpine            "docker-entrypoint.s…"   3 months ago   Up 3 months                                                                 vod-local-postgres
+1d569bda6230   redis:7-alpine                "docker-entrypoint.s…"   3 months ago   Up 3 months               127.0.0.1:16379->6379/tcp                         vod-local-redis
+6e029dae9e38   mysql:8.0                     "docker-entrypoint.s…"   3 months ago   Up 3 months (healthy)     127.0.0.1:3306->3306/tcp, 33060/tcp               class-diary-mysql
+2cb6fe022d8b   tower-defense-game            "/docker-entrypoint.…"   4 months ago   Exited (0) 3 months ago                                                     tower-game
+055fc5a0ddd2   740799e3ec2a                  "/bin/ollama serve"      4 months ago   Up 3 months               0.0.0.0:11434->11434/tcp                          ollama
+17c5bc61280a   fps-local-app:latest          "sh -c 'uvicorn app.…"   4 months ago   Up 3 months               0.0.0.0:18428->18428/tcp, [::]:18428->18428/tcp   fps-local-app
+48346a022afa   mysql:8.0                     "docker-entrypoint.s…"   4 months ago   Up 3 months               33060/tcp, 0.0.0.0:23306->3306/tcp                harvesthk-restore-mysql

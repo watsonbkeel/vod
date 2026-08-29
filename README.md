@@ -112,6 +112,7 @@ Implemented:
 - Order result page showing mock payment locally or Weifutong `codeUrl/payInfo` in production mode
 - Learning progress upsert API for authorized users
 - Production Docker Compose profile with Caddy HTTPS reverse proxy template
+- Optional channel-trial system for offline trial sessions, class offerings, no-login registration, six-source attribution, classroom observations, idempotent enrollment, and email report previews
 
 Still requires real production credentials/config:
 
@@ -156,3 +157,14 @@ npm run lint
 npx prisma validate
 npm run build
 ```
+
+### Channel trial configuration
+
+The channel-trial feature is disabled by default and can be enabled independently:
+
+```dotenv
+CHANNEL_TRIAL_ENABLED=false
+CHANNEL_TRIAL_PUBLIC_ENABLED=false
+```
+
+See [`docs/channel-trial/IMPLEMENTATION.md`](docs/channel-trial/IMPLEMENTATION.md) for routes, payment/enrollment reconciliation, report delivery, and the six first-round invitation links. Production migration, feature flags, SMTP, venue details, and class schedules must be reviewed separately before enabling the public flow.

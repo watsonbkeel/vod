@@ -1,0 +1,38 @@
+Loaded Prisma config from prisma.config.ts.
+
+Prisma schema loaded from prisma/schema.prisma.
+Datasource "db": PostgreSQL database "vod_channel_trial_test", schema "public" at "127.0.0.1:55432"
+
+8 migrations found in prisma/migrations
+
+Applying migration `20260526051218_init`
+Applying migration `20260527000100_add_order_payment_info`
+Applying migration `20260527000200_add_user_password_hash`
+Applying migration `20260529000100_add_course_pricing_fields`
+Applying migration `20260604090000_add_lesson_homework`
+Applying migration `20260612000100_add_media_processing_fields`
+Applying migration `20260613000100_add_homework_grading_fields`
+Applying migration `20260614000100_add_media_relay_fields`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20260526051218_init/
+    └─ migration.sql
+  └─ 20260527000100_add_order_payment_info/
+    └─ migration.sql
+  └─ 20260527000200_add_user_password_hash/
+    └─ migration.sql
+  └─ 20260529000100_add_course_pricing_fields/
+    └─ migration.sql
+  └─ 20260604090000_add_lesson_homework/
+    └─ migration.sql
+  └─ 20260612000100_add_media_processing_fields/
+    └─ migration.sql
+  └─ 20260613000100_add_homework_grading_fields/
+    └─ migration.sql
+  └─ 20260614000100_add_media_relay_fields/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+exit_code=0

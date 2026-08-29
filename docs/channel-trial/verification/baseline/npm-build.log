@@ -1,0 +1,79 @@
+
+> vod@0.1.0 build
+> next build
+
+▲ Next.js 16.2.6 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.9s
+  Running TypeScript ...
+  Finished TypeScript in 5.5s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/32) ...
+  Generating static pages using 15 workers (8/32) 
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+  Generating static pages using 15 workers (16/32) 
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+Error occurred prerendering page "/_not-found". Read more: https://nextjs.org/docs/messages/prerender-error
+Error [PrismaClientKnownRequestError]: 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+    at <unknown> (Can't reach database server at ::1:5432)
+    at async j (.next/server/chunks/ssr/src_lib_0_apd13._.js:1:19610)
+    at async Module.i [as generateMetadata] (.next/server/chunks/ssr/[root-of-the-server]__008skll._.js:1:1059) {
+  code: 'P1001',
+  meta: {
+    modelName: 'SiteContent',
+    driverAdapterError: Error [DriverAdapterError]: DatabaseNotReachable
+        at F.onError (.next/server/chunks/ssr/_052vtb2._.js:1:11639)
+        at F.performIO (.next/server/chunks/ssr/_052vtb2._.js:1:11580)
+        at async F.queryRaw (.next/server/chunks/ssr/_052vtb2._.js:1:8166) {
+      [cause]: [Object]
+    }
+  },
+  clientVersion: '7.8.0',
+  digest: '3545561554'
+}
+Export encountered an error on /_not-found/page: /_not-found, exiting the build.
+prisma:error 
+Invalid `prisma.siteContent.findUnique()` invocation:
+
+
+Can't reach database server at ::1:5432
+⨯ Next.js build worker exited with code: 1 and signal: null
+exit_code=1

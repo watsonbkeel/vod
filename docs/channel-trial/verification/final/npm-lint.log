@@ -1,0 +1,12 @@
+
+> vod@0.1.0 lint
+> eslint
+
+
+/root/vod/vod-channel-trial/src/app/(site)/trial/success/[token]/page.tsx
+  32:61  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+✖ 1 problem (0 errors, 1 warning)
+
+
+exit_code=0

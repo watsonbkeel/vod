@@ -1,0 +1,161 @@
+
+> vod@0.1.0 test
+> node --import tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: mock media
+    # Subtest: is disabled in production
+    ok 1 - is disabled in production
+      ---
+      duration_ms: 1.288649
+      ...
+    # Subtest: remains available outside production for local upload and playback checks
+    ok 2 - remains available outside production for local upload and playback checks
+      ---
+      duration_ms: 0.165805
+      ...
+    1..2
+ok 1 - mock media
+  ---
+  duration_ms: 2.809941
+  type: 'suite'
+  ...
+# Subtest: homework markdown parser
+    # Subtest: parses structured lesson homework markdown
+    ok 1 - parses structured lesson homework markdown
+      ---
+      duration_ms: 5.913287
+      ...
+    # Subtest: requires a reflection question
+    ok 2 - requires a reflection question
+      ---
+      duration_ms: 0.963886
+      ...
+    # Subtest: rejects duplicate question ids
+    ok 3 - rejects duplicate question ids
+      ---
+      duration_ms: 0.631509
+      ...
+    1..3
+ok 2 - homework markdown parser
+  ---
+  duration_ms: 9.572015
+  type: 'suite'
+  ...
+# Subtest: playable lessons
+    # Subtest: requires published lessons with uploaded media
+    ok 1 - requires published lessons with uploaded media
+      ---
+      duration_ms: 3.25651
+      ...
+    1..1
+ok 3 - playable lessons
+  ---
+  duration_ms: 5.5374
+  type: 'suite'
+  ...
+# Subtest: money formatting
+    # Subtest: formats HK dollar prefixes without RMB symbols
+    ok 1 - formats HK dollar prefixes without RMB symbols
+      ---
+      duration_ms: 18.26647
+      ...
+    # Subtest: keeps cents only when needed
+    ok 2 - keeps cents only when needed
+      ---
+      duration_ms: 0.504886
+      ...
+    1..2
+ok 4 - money formatting
+  ---
+  duration_ms: 20.423741
+  type: 'suite'
+  ...
+# Subtest: mock payments
+    # Subtest: are disabled in production
+    ok 1 - are disabled in production
+      ---
+      duration_ms: 1.382237
+      ...
+    # Subtest: remain available outside production for local verification
+    ok 2 - remain available outside production for local verification
+      ---
+      duration_ms: 0.255271
+      ...
+    1..2
+ok 5 - mock payments
+  ---
+  duration_ms: 3.617801
+  type: 'suite'
+  ...
+# Subtest: Weifutong payment confirmation
+    # Subtest: accepts a fully matching paid payload
+    ok 1 - accepts a fully matching paid payload
+      ---
+      duration_ms: 1.142541
+      ...
+    # Subtest: rejects an amount mismatch
+    ok 2 - rejects an amount mismatch
+      ---
+      duration_ms: 1.840469
+      ...
+    # Subtest: rejects an order number mismatch
+    ok 3 - rejects an order number mismatch
+      ---
+      duration_ms: 0.311564
+      ...
+    # Subtest: rejects a payload without an explicit paid state
+    ok 4 - rejects a payload without an explicit paid state
+      ---
+      duration_ms: 0.25143
+      ...
+    1..4
+ok 6 - Weifutong payment confirmation
+  ---
+  duration_ms: 3.890462
+  type: 'suite'
+  ...
+# Subtest: Weifutong notification parsing
+    # Subtest: accepts XML callbacks
+    ok 1 - accepts XML callbacks
+      ---
+      duration_ms: 50.5281
+      ...
+    # Subtest: accepts URL-encoded callbacks even when the content type is missing
+    ok 2 - accepts URL-encoded callbacks even when the content type is missing
+      ---
+      duration_ms: 1.237037
+      ...
+    1..2
+ok 7 - Weifutong notification parsing
+  ---
+  duration_ms: 52.165609
+  type: 'suite'
+  ...
+# Subtest: app URLs
+    # Subtest: prefers the configured public APP_URL
+    ok 1 - prefers the configured public APP_URL
+      ---
+      duration_ms: 48.754959
+      ...
+    # Subtest: falls back to forwarded proxy headers
+    ok 2 - falls back to forwarded proxy headers
+      ---
+      duration_ms: 0.659515
+      ...
+    1..2
+ok 8 - app URLs
+  ---
+  duration_ms: 51.109463
+  type: 'suite'
+  ...
+1..8
+# tests 18
+# suites 8
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 835.080806
+exit_code=0

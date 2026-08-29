@@ -1,0 +1,95 @@
+
+> vod@0.1.0 build
+> next build
+
+▲ Next.js 16.2.6 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.3s
+  Running TypeScript ...
+  Finished TypeScript in 7.3s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/44) ...
+  Generating static pages using 15 workers (11/44) 
+  Generating static pages using 15 workers (22/44) 
+  Generating static pages using 15 workers (33/44) 
+✓ Generating static pages using 15 workers (44/44) in 611ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /about
+├ ƒ /admin
+├ ƒ /admin/channel-reports
+├ ƒ /admin/content
+├ ƒ /admin/courses
+├ ƒ /admin/courses/[courseId]/edit
+├ ƒ /admin/login
+├ ƒ /admin/offerings
+├ ƒ /admin/orders
+├ ƒ /admin/progress
+├ ƒ /admin/trials
+├ ƒ /admin/trials/sessions/[sessionId]/classroom
+├ ƒ /admin/users
+├ ƒ /api/admin/auth/login
+├ ƒ /api/admin/auth/logout
+├ ƒ /api/admin/channel-reports
+├ ƒ /api/admin/channel-reports/[reportId]/send
+├ ƒ /api/admin/channels
+├ ƒ /api/admin/cos/videos
+├ ƒ /api/admin/grants
+├ ƒ /api/admin/invite-links
+├ ƒ /api/admin/invite-links/[inviteLinkId]
+├ ƒ /api/admin/lessons/[lessonId]/media
+├ ƒ /api/admin/lessons/[lessonId]/media/cos-url
+├ ƒ /api/admin/media-assets/[assetId]/process-faststart
+├ ƒ /api/admin/offerings
+├ ƒ /api/admin/offerings/[offeringId]
+├ ƒ /api/admin/orders/manual-pay
+├ ƒ /api/admin/trials/registrations
+├ ƒ /api/admin/trials/registrations/[registrationId]
+├ ƒ /api/admin/trials/sessions
+├ ƒ /api/admin/trials/sessions/[sessionId]
+├ ƒ /api/admin/trials/sessions/[sessionId]/observations
+├ ƒ /api/admin/trials/themes
+├ ƒ /api/admin/trials/themes/[themeId]
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/password
+├ ƒ /api/auth/sms/send
+├ ƒ /api/auth/sms/verify
+├ ƒ /api/cos/complete-upload
+├ ƒ /api/cos/upload-token
+├ ƒ /api/courses
+├ ƒ /api/debug/weifutong
+├ ƒ /api/internal/media-jobs/callback
+├ ƒ /api/lessons/[lessonId]/homework
+├ ƒ /api/lessons/play-url
+├ ƒ /api/mock-media/[assetId]
+├ ƒ /api/orders
+├ ƒ /api/orders/[orderId]
+├ ƒ /api/orders/[orderId]/mock-pay
+├ ƒ /api/orders/[orderId]/payment-qr
+├ ƒ /api/payments/weifutong/notify
+├ ƒ /api/progress
+├ ƒ /api/trial/manage/[token]
+├ ƒ /api/trial/register
+├ ƒ /api/trial/registration/[token]
+├ ƒ /courses
+├ ƒ /courses/[slug]
+├ ƒ /homework/submissions/[submissionId]
+├ ƒ /i/[shortCode]
+├ ƒ /learn/[courseId]
+├ ƒ /login
+├ ƒ /my-courses
+├ ƒ /orders/[orderId]
+├ ƒ /trial/[themeSlug]
+├ ƒ /trial/manage/[token]
+└ ƒ /trial/success/[token]
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+exit_code=0

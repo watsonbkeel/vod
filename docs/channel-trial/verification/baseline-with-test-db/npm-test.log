@@ -1,0 +1,161 @@
+
+> vod@0.1.0 test
+> node --import tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: mock media
+    # Subtest: is disabled in production
+    ok 1 - is disabled in production
+      ---
+      duration_ms: 1.147706
+      ...
+    # Subtest: remains available outside production for local upload and playback checks
+    ok 2 - remains available outside production for local upload and playback checks
+      ---
+      duration_ms: 0.235156
+      ...
+    1..2
+ok 1 - mock media
+  ---
+  duration_ms: 2.839058
+  type: 'suite'
+  ...
+# Subtest: homework markdown parser
+    # Subtest: parses structured lesson homework markdown
+    ok 1 - parses structured lesson homework markdown
+      ---
+      duration_ms: 6.455242
+      ...
+    # Subtest: requires a reflection question
+    ok 2 - requires a reflection question
+      ---
+      duration_ms: 1.40137
+      ...
+    # Subtest: rejects duplicate question ids
+    ok 3 - rejects duplicate question ids
+      ---
+      duration_ms: 0.944747
+      ...
+    1..3
+ok 2 - homework markdown parser
+  ---
+  duration_ms: 11.287507
+  type: 'suite'
+  ...
+# Subtest: playable lessons
+    # Subtest: requires published lessons with uploaded media
+    ok 1 - requires published lessons with uploaded media
+      ---
+      duration_ms: 3.605569
+      ...
+    1..1
+ok 3 - playable lessons
+  ---
+  duration_ms: 5.734758
+  type: 'suite'
+  ...
+# Subtest: money formatting
+    # Subtest: formats HK dollar prefixes without RMB symbols
+    ok 1 - formats HK dollar prefixes without RMB symbols
+      ---
+      duration_ms: 21.710027
+      ...
+    # Subtest: keeps cents only when needed
+    ok 2 - keeps cents only when needed
+      ---
+      duration_ms: 0.62578
+      ...
+    1..2
+ok 4 - money formatting
+  ---
+  duration_ms: 24.967506
+  type: 'suite'
+  ...
+# Subtest: mock payments
+    # Subtest: are disabled in production
+    ok 1 - are disabled in production
+      ---
+      duration_ms: 1.933214
+      ...
+    # Subtest: remain available outside production for local verification
+    ok 2 - remain available outside production for local verification
+      ---
+      duration_ms: 0.404801
+      ...
+    1..2
+ok 5 - mock payments
+  ---
+  duration_ms: 4.896519
+  type: 'suite'
+  ...
+# Subtest: Weifutong payment confirmation
+    # Subtest: accepts a fully matching paid payload
+    ok 1 - accepts a fully matching paid payload
+      ---
+      duration_ms: 1.679618
+      ...
+    # Subtest: rejects an amount mismatch
+    ok 2 - rejects an amount mismatch
+      ---
+      duration_ms: 2.384669
+      ...
+    # Subtest: rejects an order number mismatch
+    ok 3 - rejects an order number mismatch
+      ---
+      duration_ms: 0.452085
+      ...
+    # Subtest: rejects a payload without an explicit paid state
+    ok 4 - rejects a payload without an explicit paid state
+      ---
+      duration_ms: 0.478484
+      ...
+    1..4
+ok 6 - Weifutong payment confirmation
+  ---
+  duration_ms: 5.483397
+  type: 'suite'
+  ...
+# Subtest: Weifutong notification parsing
+    # Subtest: accepts XML callbacks
+    ok 1 - accepts XML callbacks
+      ---
+      duration_ms: 58.378503
+      ...
+    # Subtest: accepts URL-encoded callbacks even when the content type is missing
+    ok 2 - accepts URL-encoded callbacks even when the content type is missing
+      ---
+      duration_ms: 1.125147
+      ...
+    1..2
+ok 7 - Weifutong notification parsing
+  ---
+  duration_ms: 60.140325
+  type: 'suite'
+  ...
+# Subtest: app URLs
+    # Subtest: prefers the configured public APP_URL
+    ok 1 - prefers the configured public APP_URL
+      ---
+      duration_ms: 58.238192
+      ...
+    # Subtest: falls back to forwarded proxy headers
+    ok 2 - falls back to forwarded proxy headers
+      ---
+      duration_ms: 0.866035
+      ...
+    1..2
+ok 8 - app URLs
+  ---
+  duration_ms: 60.865211
+  type: 'suite'
+  ...
+1..8
+# tests 18
+# suites 8
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 728.529978
+exit_code=0
