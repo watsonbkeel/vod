@@ -34,6 +34,7 @@ async function main() {
   console.log(`[backup] writing local backup to ${workDir}`);
 
   const databaseTarget = await dumpDatabase(dbDump);
+  const databaseStat = fs.statSync(dbDump);
   const configFiles = await archiveConfig(configArchive);
   const manifest = {
     app: "vod",
@@ -49,7 +50,11 @@ async function main() {
         composeFile: databaseTarget.composeFile,
         database: databaseTarget.database,
         user: databaseTarget.user,
+        host: databaseTarget.host,
+        port: databaseTarget.port,
       },
+      sizeBytes: databaseStat.size,
+      commandExitCode: databaseTarget.dumpExitCode,
       sha256: checksumFile(dbDump),
     },
     config: {
