@@ -17,7 +17,7 @@ type OrderResponse = {
 
 type PaymentChannel = "wechat" | "alipay";
 
-export function PurchaseBox({ courseId, signedIn = false, purchased = false, settings }: { courseId: string; signedIn?: boolean; purchased?: boolean; settings: SiteConfig["global"] }) {
+export function PurchaseBox({ courseId, offeringId, registrationToken, signedIn = false, purchased = false, settings }: { courseId: string; offeringId?: string; registrationToken?: string; signedIn?: boolean; purchased?: boolean; settings: SiteConfig["global"] }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,7 +36,7 @@ export function PurchaseBox({ courseId, signedIn = false, purchased = false, set
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, channel }),
+        body: JSON.stringify({ courseId, channel, offeringId, registrationToken }),
       });
       const raw = await response.text();
       const result = raw ? (JSON.parse(raw) as ApiResult<OrderResponse>) : null;

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { provisionEnrollmentForPaidOrder } from "@/lib/channel-trial/enrollments";
 import { ensurePurchaseEntitlement } from "@/lib/entitlements";
 import { confirmWeifutongPaidPayload } from "@/lib/payments/weifutong/confirm";
 import { getWeifutongCurrency, getWeifutongMerchantId } from "@/lib/payments/weifutong/config";
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
           status: "paid",
           thirdPartyOrderNo: confirmation.transactionId,
           paidAt,
+          enrollmentStatus: order.offeringId ? "queued" : "not_applicable",
         },
       });
       await ensurePurchaseEntitlement(tx, {
@@ -76,6 +78,10 @@ export async function POST(request: Request) {
       where: { id: callbackLog.id },
       data: { processed: true, errorMessage: null },
     });
+  }
+
+  if (order.offeringId) {
+    await provisionEnrollmentForPaidOrder(prisma, order.id);
   }
 
   return new Response("success");

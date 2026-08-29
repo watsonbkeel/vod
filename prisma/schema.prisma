@@ -39,6 +39,7 @@ enum OrderStatus {
 enum PaymentChannel {
   wechat
   alipay
+  manual
 }
 
 enum EntitlementSource {
@@ -59,28 +60,32 @@ enum AdminRole {
 }
 
 model User {
-  id           String              @id @default(cuid())
-  phone        String              @unique
-  passwordHash String?
-  status       UserStatus          @default(active)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-  orders       Order[]
-  entitlements CourseEntitlement[]
-  progress     LessonProgress[]
+  id                  String                     @id @default(cuid())
+  phone               String                     @unique
+  passwordHash        String?
+  status              UserStatus                 @default(active)
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  orders              Order[]
+  entitlements        CourseEntitlement[]
+  progress            LessonProgress[]
   homeworkSubmissions LessonHomeworkSubmission[]
-  smsCodes     SmsCode[]
+  enrollments         Enrollment[]
+  trialRegistrations  TrialRegistration[]
+  smsCodes            SmsCode[]
 
   @@index([status])
 }
 
 model AdminUser {
-  id           String    @id @default(cuid())
-  username     String    @unique
+  id           String          @id @default(cuid())
+  username     String          @unique
   passwordHash String
-  role         AdminRole @default(owner)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  role         AdminRole       @default(owner)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  orders       Order[]         @relation("ManualRecordedOrders")
+  auditLogs    AdminAuditLog[]
 }
 
 model SmsCode {
@@ -108,44 +113,46 @@ model SiteContent {
 }
 
 model Course {
-  id                String              @id @default(cuid())
-  title             String
-  slug              String              @unique
-  coverUrl          String?
-  summary           String
-  description       String
-  priceCents        Int
-  regularPriceCents Int                 @default(99900)
-  promoLabel        String              @default("早鸟价")
-  validityDays      Int                 @default(365)
-  status            CourseStatus        @default(draft)
-  sortOrder         Int                 @default(0)
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  lessons           Lesson[]
-  orders            Order[]
-  entitlements      CourseEntitlement[]
-  lessonProgress    LessonProgress[]
+  id                  String                     @id @default(cuid())
+  title               String
+  slug                String                     @unique
+  coverUrl            String?
+  summary             String
+  description         String
+  priceCents          Int
+  regularPriceCents   Int                        @default(99900)
+  promoLabel          String                     @default("早鸟价")
+  validityDays        Int                        @default(365)
+  status              CourseStatus               @default(draft)
+  sortOrder           Int                        @default(0)
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  lessons             Lesson[]
+  orders              Order[]
+  offerings           CourseOffering[]
+  entitlements        CourseEntitlement[]
+  lessonProgress      LessonProgress[]
   homeworkSubmissions LessonHomeworkSubmission[]
+  trialThemes         TrialTheme[]
 
   @@index([status, sortOrder])
 }
 
 model Lesson {
-  id             String           @id @default(cuid())
-  courseId       String
-  course         Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  mediaAssetId   String?
-  mediaAsset     MediaAsset?      @relation(fields: [mediaAssetId], references: [id])
-  title          String
-  summary        String?
-  sortOrder      Int              @default(0)
-  status         LessonStatus     @default(draft)
-  durationSec    Int?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  lessonProgress LessonProgress[]
-  homework       LessonHomework?
+  id                  String                     @id @default(cuid())
+  courseId            String
+  course              Course                     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  mediaAssetId        String?
+  mediaAsset          MediaAsset?                @relation(fields: [mediaAssetId], references: [id])
+  title               String
+  summary             String?
+  sortOrder           Int                        @default(0)
+  status              LessonStatus               @default(draft)
+  durationSec         Int?
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  lessonProgress      LessonProgress[]
+  homework            LessonHomework?
   homeworkSubmissions LessonHomeworkSubmission[]
 
   @@index([courseId, sortOrder])
@@ -153,16 +160,16 @@ model Lesson {
 }
 
 model LessonHomework {
-  id          String   @id @default(cuid())
-  lessonId    String   @unique
-  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  id          String                     @id @default(cuid())
+  lessonId    String                     @unique
+  lesson      Lesson                     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   title       String
   rawMarkdown String
   questions   Json
-  status      String   @default("draft")
-  version     Int      @default(1)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  status      String                     @default("draft")
+  version     Int                        @default(1)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
   submissions LessonHomeworkSubmission[]
 
   @@index([status])
@@ -217,37 +224,310 @@ model MediaAsset {
   processingStatus String      @default("uploaded")
   processingError  String?
   processedAt      DateTime?
-  relayObjectPath   String?
-  relaySizeBytes    BigInt?
-  relayStatus       String      @default("pending")
-  relayError        String?
-  relayReadyAt      DateTime?
+  relayObjectPath  String?
+  relaySizeBytes   BigInt?
+  relayStatus      String      @default("pending")
+  relayError       String?
+  relayReadyAt     DateTime?
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
   lessons          Lesson[]
+
+  @@index([relayStatus])
 }
 
 model Order {
-  id                String         @id @default(cuid())
-  userId            String
-  user              User           @relation(fields: [userId], references: [id])
-  courseId          String
-  course            Course         @relation(fields: [courseId], references: [id])
-  merchantOrderNo   String         @unique
-  thirdPartyOrderNo String?
-  channel           PaymentChannel
-  status            OrderStatus    @default(pending)
-  amountCents       Int
-  paymentCodeUrl    String?
-  paymentPayInfo    String?
-  paidAt            DateTime?
-  closedAt          DateTime?
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id])
+  courseId           String
+  course             Course             @relation(fields: [courseId], references: [id])
+  offeringId         String?
+  offering           CourseOffering?    @relation(fields: [offeringId], references: [id], onDelete: SetNull)
+  registrationId     String?
+  registration       TrialRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  inviteLinkId       String?
+  inviteLink         InviteLink?        @relation(fields: [inviteLinkId], references: [id], onDelete: SetNull)
+  sourceChannel      String?
+  sourceMedium       String?
+  sourceContentCode  String?
+  childNameSnapshot  String?
+  childAgeSnapshot   Int?
+  childGradeSnapshot String?
+  manualMethod       String?
+  manualNote         String?
+  manualPaidAt       DateTime?
+  manualRecordedById String?
+  manualRecordedBy   AdminUser?         @relation("ManualRecordedOrders", fields: [manualRecordedById], references: [id], onDelete: SetNull)
+  merchantOrderNo    String             @unique
+  thirdPartyOrderNo  String?
+  channel            PaymentChannel
+  status             OrderStatus        @default(pending)
+  amountCents        Int
+  paymentCodeUrl     String?
+  paymentPayInfo     String?
+  paidAt             DateTime?
+  closedAt           DateTime?
+  enrollmentStatus   String             @default("not_applicable")
+  enrollmentError    String?
+  enrolledAt         DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  enrollment         Enrollment?
 
   @@index([userId, status])
   @@index([courseId])
   @@index([status, createdAt])
+  @@index([offeringId, status])
+  @@index([registrationId])
+  @@index([inviteLinkId])
+}
+
+model Channel {
+  id             String              @id @default(cuid())
+  code           String              @unique
+  name           String
+  contact        String?
+  status         String              @default("active")
+  commissionRate Int?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  inviteLinks    InviteLink[]
+  registrations  TrialRegistration[]
+
+  @@index([status])
+}
+
+model InviteLink {
+  id            String              @id @default(cuid())
+  channelId     String
+  channel       Channel             @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  medium        String
+  contentCode   String
+  themeId       String?
+  theme         TrialTheme?         @relation(fields: [themeId], references: [id], onDelete: SetNull)
+  sessionId     String?
+  session       TrialSession?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  shortCode     String              @unique
+  status        String              @default("active")
+  expiresAt     DateTime?
+  clickCount    Int                 @default(0)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  orders        Order[]
+  registrations TrialRegistration[]
+
+  @@index([channelId, status])
+  @@index([themeId])
+  @@index([sessionId])
+}
+
+model TrialTheme {
+  id               String              @id @default(cuid())
+  slug             String              @unique
+  title            String
+  summary          String
+  description      String
+  interactionGoals Json?
+  questionPrompts  Json?
+  courseId         String?
+  course           Course?             @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  status           String              @default("draft")
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  sessions         TrialSession[]
+  inviteLinks      InviteLink[]
+  registrations    TrialRegistration[]
+
+  @@index([status])
+}
+
+model TrialSession {
+  id                   String                  @id @default(cuid())
+  themeId              String
+  theme                TrialTheme              @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  title                String
+  startAt              DateTime?
+  endAt                DateTime?
+  registrationDeadline DateTime?
+  venue                String?
+  venueDetails         String?
+  studentCapacity      Int                     @default(8)
+  observerCapacity     Int                     @default(0)
+  venueCapacity        Int                     @default(12)
+  staffCount           Int                     @default(2)
+  status               String                  @default("draft")
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  inviteLinks          InviteLink[]
+  registrations        TrialRegistration[]
+  observations         TrialObservation[]
+  channelReports       ChannelReportSnapshot[]
+
+  @@index([themeId, status])
+  @@index([startAt])
+}
+
+model TrialRegistration {
+  id                String            @id @default(cuid())
+  accessTokenHash   String            @unique
+  accessTokenLast4  String
+  confirmationCode  String            @unique
+  parentName        String
+  parentPhone       String
+  childName         String
+  childAge          Int?
+  childGrade        String?
+  city              String?
+  aiExperience      String?
+  interests         String?
+  desiredProject    String?
+  observerRequested Boolean           @default(false)
+  privacyConsentAt  DateTime
+  contactConsentAt  DateTime
+  status            String            @default("submitted")
+  wechatStatus      String            @default("wechat_pending")
+  attendanceStatus  String            @default("unconfirmed")
+  intentStatus      String            @default("unknown")
+  purchaseStatus    String            @default("not_purchased")
+  sourceChannelId   String?
+  sourceChannel     Channel?          @relation(fields: [sourceChannelId], references: [id], onDelete: SetNull)
+  sourceMedium      String?
+  sourceContentCode String?
+  sourceSnapshot    Json?
+  inviteLinkId      String?
+  inviteLink        InviteLink?       @relation(fields: [inviteLinkId], references: [id], onDelete: SetNull)
+  themeId           String
+  theme             TrialTheme        @relation(fields: [themeId], references: [id], onDelete: Restrict)
+  sessionId         String
+  session           TrialSession      @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  orders            Order[]
+  enrollment        Enrollment?
+  observation       TrialObservation?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  user              User?             @relation(fields: [userId], references: [id])
+  userId            String?
+
+  @@unique([sessionId, parentPhone, childName, childAge])
+  @@index([sessionId, status])
+  @@index([parentPhone])
+  @@index([sourceChannelId])
+}
+
+model TrialObservation {
+  id                 String            @id @default(cuid())
+  registrationId     String            @unique
+  registration       TrialRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  spoke              Boolean           @default(false)
+  expressedIdea      Boolean           @default(false)
+  published          Boolean           @default(false)
+  formedDirection    Boolean           @default(false)
+  creativeDirection  String?
+  continuationIntent String?
+  teacherAdvice      String?
+  parentFeedback     String?
+  observedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  trialSession       TrialSession?     @relation(fields: [trialSessionId], references: [id])
+  trialSessionId     String?
+}
+
+model CourseOffering {
+  id                  String       @id @default(cuid())
+  courseId            String
+  course              Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  title               String
+  code                String       @unique
+  startAt             DateTime?
+  endAt               DateTime?
+  weeklySchedule      String?
+  venue               String?
+  capacity            Int          @default(8)
+  status              String       @default("planned")
+  allowLateEnrollment Boolean      @default(false)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  orders              Order[]
+  enrollments         Enrollment[]
+
+  @@index([courseId, status])
+  @@index([startAt])
+}
+
+model Enrollment {
+  id             String             @id @default(cuid())
+  offeringId     String
+  offering       CourseOffering     @relation(fields: [offeringId], references: [id], onDelete: Restrict)
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orderId        String?            @unique
+  order          Order?             @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  registrationId String?            @unique
+  registration   TrialRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  childKey       String
+  childName      String
+  childAge       Int?
+  childGrade     String?
+  status         String             @default("active")
+  enrolledAt     DateTime           @default(now())
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([offeringId, userId, childKey])
+  @@index([offeringId, status])
+  @@index([userId, status])
+}
+
+model ChannelReportSnapshot {
+  id          String             @id @default(cuid())
+  sessionId   String
+  session     TrialSession       @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  version     Int
+  cutoffAt    DateTime
+  stats       Json
+  html        String
+  sendStatus  String             @default("draft")
+  generatedAt DateTime           @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  emailLogs   EmailDeliveryLog[]
+
+  @@unique([sessionId, version])
+  @@index([sessionId, generatedAt])
+}
+
+model EmailDeliveryLog {
+  id        String                 @id @default(cuid())
+  reportId  String?
+  report    ChannelReportSnapshot? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  recipient String
+  subject   String
+  provider  String
+  status    String
+  error     String?
+  messageId String?
+  sentAt    DateTime?
+  createdAt DateTime               @default(now())
+
+  @@index([reportId])
+  @@index([status, createdAt])
+}
+
+model AdminAuditLog {
+  id         String     @id @default(cuid())
+  adminId    String?
+  admin      AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  createdAt  DateTime   @default(now())
+
+  @@index([entityType, entityId])
+  @@index([adminId, createdAt])
 }
 
 model PaymentCallbackLog {

@@ -9,13 +9,16 @@ import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
 import { formatTemplate } from "@/lib/site-content";
 import { getSiteSettings } from "@/lib/site-settings";
+import { isChannelTrialEnabled } from "@/lib/channel-trial/feature-flags";
 
 type CourseDetailPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ offering?: string; r?: string }>;
 };
 
-export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
+export default async function CourseDetailPage({ params, searchParams }: CourseDetailPageProps) {
   const { slug } = await params;
+  const query = await searchParams;
   await connection();
   const [course, userId, settings] = await Promise.all([
     getPublishedCourseBySlug(slug),
@@ -163,7 +166,14 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
           <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">
             {formatTemplate(detail.sidebarNote, { supportEmail: global.supportEmail })}
           </div>
-          <PurchaseBox courseId={course.id} signedIn={Boolean(userId)} purchased={Boolean(entitlement)} settings={settings.global} />
+          <PurchaseBox
+            courseId={course.id}
+            offeringId={isChannelTrialEnabled() ? query.offering : undefined}
+            registrationToken={isChannelTrialEnabled() ? query.r : undefined}
+            signedIn={Boolean(userId)}
+            purchased={Boolean(entitlement)}
+            settings={settings.global}
+          />
         </aside>
       </section>
     </main>
