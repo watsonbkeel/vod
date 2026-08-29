@@ -37,7 +37,8 @@ current 链接：/root/vod/releases/current
 ```bash
 cd /root/vod/vod-channel-trial-integration
 test -z "$(git status --porcelain)"
-test "$(git rev-parse HEAD)" = "d1d21353e63ef335551eb8fecb041cf8761df24e"
+test "$(git rev-parse d1d21353e63ef335551eb8fecb041cf8761df24e)" = "d1d21353e63ef335551eb8fecb041cf8761df24e"
+git diff --quiet d1d21353e63ef335551eb8fecb041cf8761df24e..HEAD -- . ':(exclude)docs/channel-trial'
 npx prisma validate
 DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npm test
 DATABASE_URL='postgresql://vod:***@127.0.0.1:55435/vod?schema=public' npx tsc --noEmit
@@ -54,6 +55,7 @@ git diff --check
 cd /root/vod/vod-channel-trial-integration
 test -z "$(git status --porcelain)"
 git rev-parse HEAD
+git diff --quiet d1d21353e63ef335551eb8fecb041cf8761df24e..HEAD -- . ':(exclude)docs/channel-trial'
 ```
 
 ## 一次性安装版本化 systemd unit
