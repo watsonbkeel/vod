@@ -1,0 +1,21 @@
+[Unit]
+Description=VOD Course Platform
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/root/vod/releases/current
+EnvironmentFile=-/root/vod/vod/.env
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=13000
+ExecStart=/usr/bin/node /root/vod/releases/current/.next/standalone/server.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target
