@@ -3,7 +3,8 @@
 日期：2026-08-29  
 工作分支：`codex/channel-trial-v02`  
 代码候选基线：`caf39d9543397ae22e6470ae335eab751c30b613`
-最终候选 commit：文档补件提交完成后回填
+最终代码候选 commit：`323f3abc5764685ec06374840d5c4c217147a5eb`
+本轮补件提交：`323f3abc5764685ec06374840d5c4c217147a5eb`
 
 ## 部署边界
 
@@ -24,13 +25,14 @@
 ```text
 origin/main: 9163d5231df5c7fccb2aae0b1da0f5c2dbef4dfd
 HEAD before report supplements: caf39d9543397ae22e6470ae335eab751c30b613
+report supplements commit: 323f3abc5764685ec06374840d5c4c217147a5eb
 merge-base(origin/main, HEAD): 9163d5231df5c7fccb2aae0b1da0f5c2dbef4dfd
 commits ahead of origin/main before report supplements: 5
 ```
 
 `caf39d9` 存在，并且包含在当前候选历史中。它只增加此前的预部署报告；本轮补件会在其上新增审计和运行手册。`git fetch origin` 后 `origin/main` 没有更新，因此不需要 merge 或 rebase。
 
-当前分支在补件提交完成后应保持无未提交修改；最终 commit hash 以本文件回填后的 Git HEAD 为准。
+当前分支在本轮补件提交后保持无未提交修改。`323f3ab` 是包含全部渠道试听代码和本轮补件文档的部署候选；之后若只更新本报告的版本记录，代码候选仍以该 commit 为准。
 
 ## 隔离数据库
 
