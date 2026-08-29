@@ -10,9 +10,9 @@
   Finished TypeScript in 7.9s ...
   Collecting page data using 15 workers ...
   Generating static pages using 15 workers (0/50) ...
-  Generating static pages using 15 workers (12/50) 
-  Generating static pages using 15 workers (24/50) 
-  Generating static pages using 15 workers (37/50) 
+  Generating static pages using 15 workers (12/50)
+  Generating static pages using 15 workers (24/50)
+  Generating static pages using 15 workers (37/50)
 ✓ Generating static pages using 15 workers (50/50) in 735ms
   Finalizing page optimization ...
 
@@ -103,4 +103,3 @@ Route (app)
 
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-

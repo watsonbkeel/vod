@@ -63,4 +63,3 @@ format: PostgreSQL custom
 - SHA-256：已记录；
 - `pg_restore` 隔离恢复：通过；
 - 最新备份副本迁移演练：见 [PRODUCTION_DATA_MIGRATION_REHEARSAL.md](./PRODUCTION_DATA_MIGRATION_REHEARSAL.md)。
-

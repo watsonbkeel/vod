@@ -36,4 +36,3 @@ worktree：`/root/vod/vod-channel-trial-integration`
 ## 结果
 
 当前只具备 Stage A 代码和 migration 预部署候选资格，不代表已经批准生产部署。生产环境仍需业务方明确批准后，按部署手册执行；Stage B、Stage C 配置仍需分别确认。
-
