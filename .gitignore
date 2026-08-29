@@ -37,6 +37,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+docs/学生作品导入API私钥.md
 
 # vercel
 .vercel

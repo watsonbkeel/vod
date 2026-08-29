@@ -8,6 +8,7 @@ export type CourseCardData = {
   title: string;
   slug: string;
   coverUrl: string | null;
+  listCoverUrl: string | null;
   summary: string;
   priceCents: number;
   regularPriceCents: number;
@@ -21,16 +22,17 @@ export function CourseCard({ course, settings }: { course: CourseCardData; setti
   const hasPromotion = course.regularPriceCents > course.priceCents;
   const salePrice = formatMoney(course.priceCents, settings.global.currencyPrefix);
   const regularPrice = formatMoney(course.regularPriceCents, settings.global.currencyPrefix);
+  const imageUrl = course.listCoverUrl ?? course.coverUrl;
 
   return (
     <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative flex h-48 items-center justify-center overflow-hidden bg-slate-900 px-8 text-center text-2xl font-semibold text-white">
-        {course.coverUrl ? (
-          <Image src={course.coverUrl} alt={formatTemplate(settings.global.courseCoverAltText, { courseTitle: course.title })} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+        {imageUrl ? (
+          <Image src={imageUrl} alt={formatTemplate(settings.global.courseCoverAltText, { courseTitle: course.title })} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
         ) : (
           <span className="relative z-10">{course.title}</span>
         )}
-        {course.coverUrl ? <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 to-transparent" /> : null}
+        {imageUrl ? <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 to-transparent" /> : null}
         {hasPromotion ? <span className="absolute left-4 top-4 rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-white">{course.promoLabel}</span> : null}
       </div>
       <div className="space-y-5 p-6">

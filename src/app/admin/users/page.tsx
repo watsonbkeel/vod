@@ -2,6 +2,7 @@ import { AdminShell } from "@/components/admin-shell";
 import { requireAdminSession } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db";
 import { grantCourse } from "./actions";
+import { ResetPasswordForm } from "./reset-password-form";
 
 export default async function AdminUsersPage() {
   await requireAdminSession();
@@ -20,7 +21,7 @@ export default async function AdminUsersPage() {
   ]);
 
   return (
-    <AdminShell title="用户与赠课">
+    <AdminShell title="用户管理">
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
           <div className="flex items-center justify-between">
@@ -56,19 +57,26 @@ export default async function AdminUsersPage() {
             )}
           </div>
         </div>
-        <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h3 className="text-lg font-semibold text-slate-950">手工赠课</h3>
-          <form action={grantCourse} className="mt-5 space-y-4">
-            <input name="phone" className="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="手机号" required />
-            <select name="courseId" className="w-full rounded-2xl border border-slate-200 px-4 py-3" required>
-              <option value="">选择课程</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>{course.title}</option>
-              ))}
-            </select>
-            <input name="validityDays" type="number" min="1" defaultValue={365} className="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="有效天数，例如 365" required />
-            <button className="w-full rounded-2xl bg-slate-950 px-4 py-3 font-medium text-white">开通权益</button>
-          </form>
+        <div className="space-y-6">
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <h3 className="text-lg font-semibold text-slate-950">修改用户密码</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">用于用户忘记密码时手工重置。系统会保存加密后的密码，不会保存明文。</p>
+            <ResetPasswordForm />
+          </div>
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+            <h3 className="text-lg font-semibold text-slate-950">手工赠课</h3>
+            <form action={grantCourse} className="mt-5 space-y-4">
+              <input name="phone" className="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="手机号" required />
+              <select name="courseId" className="w-full rounded-2xl border border-slate-200 px-4 py-3" required>
+                <option value="">选择课程</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>{course.title}</option>
+                ))}
+              </select>
+              <input name="validityDays" type="number" min="1" defaultValue={365} className="w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="有效天数，例如 365" required />
+              <button className="w-full rounded-2xl bg-slate-950 px-4 py-3 font-medium text-white">开通权益</button>
+            </form>
+          </div>
         </div>
       </div>
     </AdminShell>

@@ -36,10 +36,41 @@ function getTextItems(formData: FormData, prefix: string, fallback: readonly { t
   }));
 }
 
-function getFaqItems(formData: FormData, fallback: readonly { question: string; answer: string }[]) {
+function getFaqItems(formData: FormData, prefix: string, fallback: readonly { question: string; answer: string }[]) {
   return fallback.map((item, index) => ({
-    question: getString(formData, `courseDetail.faq.${index}.question`, item.question),
-    answer: getString(formData, `courseDetail.faq.${index}.answer`, item.answer),
+    question: getString(formData, `${prefix}.${index}.question`, item.question),
+    answer: getString(formData, `${prefix}.${index}.answer`, item.answer),
+  }));
+}
+
+function getMainCourseMilestones(formData: FormData, fallback: readonly { label: string; description: string }[]) {
+  return fallback.map((item, index) => ({
+    label: getString(formData, `mainCourseDetail.parentMilestones.${index}.label`, item.label),
+    description: getString(formData, `mainCourseDetail.parentMilestones.${index}.description`, item.description),
+  }));
+}
+
+function getMainCourseTracks(formData: FormData, fallback: readonly { label: string; title: string; description: string; focus: string }[]) {
+  return fallback.map((item, index) => ({
+    label: getString(formData, `mainCourseDetail.tracks.${index}.label`, item.label),
+    title: getString(formData, `mainCourseDetail.tracks.${index}.title`, item.title),
+    description: getString(formData, `mainCourseDetail.tracks.${index}.description`, item.description),
+    focus: getString(formData, `mainCourseDetail.tracks.${index}.focus`, item.focus),
+  }));
+}
+
+function getMainCourseLessonOutputs(formData: FormData, fallback: readonly { output: string; skill: string }[]) {
+  return fallback.map((item, index) => ({
+    output: getString(formData, `mainCourseDetail.lessonOutputs.${index}.output`, item.output),
+    skill: getString(formData, `mainCourseDetail.lessonOutputs.${index}.skill`, item.skill),
+  }));
+}
+
+function getMainCourseBreakdown(formData: FormData, fallback: readonly { percentage: string; title: string; description: string }[]) {
+  return fallback.map((item, index) => ({
+    percentage: getString(formData, `mainCourseDetail.creationBreakdown.${index}.percentage`, item.percentage),
+    title: getString(formData, `mainCourseDetail.creationBreakdown.${index}.title`, item.title),
+    description: getString(formData, `mainCourseDetail.creationBreakdown.${index}.description`, item.description),
   }));
 }
 
@@ -116,6 +147,7 @@ export async function updateSiteConfig(formData: FormData) {
       navMyCoursesLabel: getString(formData, "global.navMyCoursesLabel", defaults.global.navMyCoursesLabel),
       loginCtaLabel: getString(formData, "global.loginCtaLabel", defaults.global.loginCtaLabel),
       mainCourseSlug: getString(formData, "global.mainCourseSlug", defaults.global.mainCourseSlug),
+      featuredCourseSlug: getString(formData, "global.featuredCourseSlug", defaults.global.featuredCourseSlug),
       regularPriceCents: getNumber(formData, "global.regularPriceCents", defaults.global.regularPriceCents),
       ageRange: getString(formData, "global.ageRange", defaults.global.ageRange),
       serviceModel: getString(formData, "global.serviceModel", defaults.global.serviceModel),
@@ -273,7 +305,7 @@ export async function updateSiteConfig(formData: FormData) {
       refundTitle: getString(formData, "courseDetail.refundTitle", defaults.courseDetail.refundTitle),
       refundPolicy: getString(formData, "courseDetail.refundPolicy", defaults.courseDetail.refundPolicy),
       faqTitle: getString(formData, "courseDetail.faqTitle", defaults.courseDetail.faqTitle),
-      faq: getFaqItems(formData, defaults.courseDetail.faq),
+      faq: getFaqItems(formData, "courseDetail.faq", defaults.courseDetail.faq),
       priceLabel: getString(formData, "courseDetail.priceLabel", defaults.courseDetail.priceLabel),
       regularPriceLabel: getString(formData, "courseDetail.regularPriceLabel", defaults.courseDetail.regularPriceLabel),
       validityPrefix: getString(formData, "courseDetail.validityPrefix", defaults.courseDetail.validityPrefix),
@@ -283,6 +315,66 @@ export async function updateSiteConfig(formData: FormData) {
       serviceModelLabel: getString(formData, "courseDetail.serviceModelLabel", defaults.courseDetail.serviceModelLabel),
       ageRangeLabel: getString(formData, "courseDetail.ageRangeLabel", defaults.courseDetail.ageRangeLabel),
       sidebarNote: getString(formData, "courseDetail.sidebarNote", defaults.courseDetail.sidebarNote),
+    },
+    mainCourseDetail: {
+      eyebrow: getString(formData, "mainCourseDetail.eyebrow", defaults.mainCourseDetail.eyebrow),
+      title: getString(formData, "mainCourseDetail.title", defaults.mainCourseDetail.title),
+      subtitle: getString(formData, "mainCourseDetail.subtitle", defaults.mainCourseDetail.subtitle),
+      description: getString(formData, "mainCourseDetail.description", defaults.mainCourseDetail.description),
+      coverAlt: getString(formData, "mainCourseDetail.coverAlt", defaults.mainCourseDetail.coverAlt),
+      resultBadges: getStringList(formData, "mainCourseDetail.resultBadges", defaults.mainCourseDetail.resultBadges),
+      saleLabel: getString(formData, "mainCourseDetail.saleLabel", defaults.mainCourseDetail.saleLabel),
+      regularPriceLabel: getString(formData, "mainCourseDetail.regularPriceLabel", defaults.mainCourseDetail.regularPriceLabel),
+      durationLabel: getString(formData, "mainCourseDetail.durationLabel", defaults.mainCourseDetail.durationLabel),
+      validityLabel: getString(formData, "mainCourseDetail.validityLabel", defaults.mainCourseDetail.validityLabel),
+      ageRangeLabel: getString(formData, "mainCourseDetail.ageRangeLabel", defaults.mainCourseDetail.ageRangeLabel),
+      learningModeLabel: getString(formData, "mainCourseDetail.learningModeLabel", defaults.mainCourseDetail.learningModeLabel),
+      learningMode: getString(formData, "mainCourseDetail.learningMode", defaults.mainCourseDetail.learningMode),
+      viewStudentWorksLabel: getString(formData, "mainCourseDetail.viewStudentWorksLabel", defaults.mainCourseDetail.viewStudentWorksLabel),
+      lessonTaskLabel: getString(formData, "mainCourseDetail.lessonTaskLabel", defaults.mainCourseDetail.lessonTaskLabel),
+      lessonOutputLabel: getString(formData, "mainCourseDetail.lessonOutputLabel", defaults.mainCourseDetail.lessonOutputLabel),
+      includedAvailabilityPrefix: getString(formData, "mainCourseDetail.includedAvailabilityPrefix", defaults.mainCourseDetail.includedAvailabilityPrefix),
+      signupCtaLabel: getString(formData, "mainCourseDetail.signupCtaLabel", defaults.mainCourseDetail.signupCtaLabel),
+      ownedCtaLabel: getString(formData, "mainCourseDetail.ownedCtaLabel", defaults.mainCourseDetail.ownedCtaLabel),
+      availabilityBadgeSuffix: getString(formData, "mainCourseDetail.availabilityBadgeSuffix", defaults.mainCourseDetail.availabilityBadgeSuffix),
+      availabilityTitle: getString(formData, "mainCourseDetail.availabilityTitle", defaults.mainCourseDetail.availabilityTitle),
+      availabilityDescription: getString(formData, "mainCourseDetail.availabilityDescription", defaults.mainCourseDetail.availabilityDescription),
+      studentWorksEyebrow: getString(formData, "mainCourseDetail.studentWorksEyebrow", defaults.mainCourseDetail.studentWorksEyebrow),
+      studentWorksTitle: getString(formData, "mainCourseDetail.studentWorksTitle", defaults.mainCourseDetail.studentWorksTitle),
+      studentWorksDescription: getString(formData, "mainCourseDetail.studentWorksDescription", defaults.mainCourseDetail.studentWorksDescription),
+      parentTitle: getString(formData, "mainCourseDetail.parentTitle", defaults.mainCourseDetail.parentTitle),
+      parentDescription: getString(formData, "mainCourseDetail.parentDescription", defaults.mainCourseDetail.parentDescription),
+      parentMilestones: getMainCourseMilestones(formData, defaults.mainCourseDetail.parentMilestones),
+      tracksTitle: getString(formData, "mainCourseDetail.tracksTitle", defaults.mainCourseDetail.tracksTitle),
+      tracksDescription: getString(formData, "mainCourseDetail.tracksDescription", defaults.mainCourseDetail.tracksDescription),
+      tracks: getMainCourseTracks(formData, defaults.mainCourseDetail.tracks),
+      roadmapTitle: getString(formData, "mainCourseDetail.roadmapTitle", defaults.mainCourseDetail.roadmapTitle),
+      roadmapDescription: getString(formData, "mainCourseDetail.roadmapDescription", defaults.mainCourseDetail.roadmapDescription),
+      lessonOutputs: getMainCourseLessonOutputs(formData, defaults.mainCourseDetail.lessonOutputs),
+      creationSpaceTitle: getString(formData, "mainCourseDetail.creationSpaceTitle", defaults.mainCourseDetail.creationSpaceTitle),
+      creationBreakdown: getMainCourseBreakdown(formData, defaults.mainCourseDetail.creationBreakdown),
+      teacherEyebrow: getString(formData, "mainCourseDetail.teacherEyebrow", defaults.mainCourseDetail.teacherEyebrow),
+      teacherTitle: getString(formData, "mainCourseDetail.teacherTitle", defaults.mainCourseDetail.teacherTitle),
+      teacherIntro: getString(formData, "mainCourseDetail.teacherIntro", defaults.mainCourseDetail.teacherIntro),
+      teacherHighlights: getStringList(formData, "mainCourseDetail.teacherHighlights", defaults.mainCourseDetail.teacherHighlights),
+      includedTitle: getString(formData, "mainCourseDetail.includedTitle", defaults.mainCourseDetail.includedTitle),
+      includedDescription: getString(formData, "mainCourseDetail.includedDescription", defaults.mainCourseDetail.includedDescription),
+      includedItems: getStringList(formData, "mainCourseDetail.includedItems", defaults.mainCourseDetail.includedItems),
+      audienceTitle: getString(formData, "mainCourseDetail.audienceTitle", defaults.mainCourseDetail.audienceTitle),
+      audience: getStringList(formData, "mainCourseDetail.audience", defaults.mainCourseDetail.audience),
+      notForTitle: getString(formData, "mainCourseDetail.notForTitle", defaults.mainCourseDetail.notForTitle),
+      notFor: getStringList(formData, "mainCourseDetail.notFor", defaults.mainCourseDetail.notFor),
+      requirementsTitle: getString(formData, "mainCourseDetail.requirementsTitle", defaults.mainCourseDetail.requirementsTitle),
+      requirements: getString(formData, "mainCourseDetail.requirements", defaults.mainCourseDetail.requirements),
+      faqTitle: getString(formData, "mainCourseDetail.faqTitle", defaults.mainCourseDetail.faqTitle),
+      faq: getFaqItems(formData, "mainCourseDetail.faq", defaults.mainCourseDetail.faq),
+      purchaseNotesTitle: getString(formData, "mainCourseDetail.purchaseNotesTitle", defaults.mainCourseDetail.purchaseNotesTitle),
+      purchaseNotes: getStringList(formData, "mainCourseDetail.purchaseNotes", defaults.mainCourseDetail.purchaseNotes),
+      refundTitle: getString(formData, "mainCourseDetail.refundTitle", defaults.mainCourseDetail.refundTitle),
+      refundPolicy: getString(formData, "mainCourseDetail.refundPolicy", defaults.mainCourseDetail.refundPolicy),
+      closingEyebrow: getString(formData, "mainCourseDetail.closingEyebrow", defaults.mainCourseDetail.closingEyebrow),
+      closingTitle: getString(formData, "mainCourseDetail.closingTitle", defaults.mainCourseDetail.closingTitle),
+      closingDescription: getString(formData, "mainCourseDetail.closingDescription", defaults.mainCourseDetail.closingDescription),
     },
   };
 

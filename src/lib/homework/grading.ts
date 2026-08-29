@@ -47,7 +47,13 @@ function redactSensitive(value: string) {
 }
 
 function getOpenAiBaseUrl() {
-  return (process.env.OPENAI_BASE_URL || "https://api.openai.com").replace(/\/+$/, "");
+  const baseUrl = process.env.OPENAI_BASE_URL?.trim();
+
+  if (!baseUrl) {
+    throw new Error("OPENAI_BASE_URL 未配置");
+  }
+
+  return baseUrl.replace(/\/+$/, "");
 }
 
 function getOpenAiApiKey() {

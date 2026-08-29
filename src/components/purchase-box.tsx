@@ -17,7 +17,23 @@ type OrderResponse = {
 
 type PaymentChannel = "wechat" | "alipay";
 
-export function PurchaseBox({ courseId, signedIn = false, purchased = false, settings }: { courseId: string; signedIn?: boolean; purchased?: boolean; settings: SiteConfig["global"] }) {
+export function PurchaseBox({
+  courseId,
+  signedIn = false,
+  purchased = false,
+  settings,
+  compact = false,
+  ctaLabel,
+  className,
+}: {
+  courseId: string;
+  signedIn?: boolean;
+  purchased?: boolean;
+  settings: SiteConfig["global"];
+  compact?: boolean;
+  ctaLabel?: string;
+  className?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -58,9 +74,15 @@ export function PurchaseBox({ courseId, signedIn = false, purchased = false, set
     }
   }
 
+  const buttonLabel = loading
+    ? settings.purchaseLoadingLabel
+    : purchased
+      ? settings.purchaseOwnedLabel
+      : ctaLabel ?? (signedIn ? settings.purchaseSignedInLabel : settings.purchaseSignedOutLabel);
+
   return (
-    <div className="mt-6 space-y-4">
-      {!purchased ? (
+    <div className={`${compact ? "" : "mt-6 space-y-4"} ${className ?? ""}`.trim()}>
+      {!compact && !purchased ? (
         <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
           {([
             { value: "wechat", label: settings.wechatPaymentLabel },
@@ -77,12 +99,15 @@ export function PurchaseBox({ courseId, signedIn = false, purchased = false, set
           ))}
         </div>
       ) : null}
-      <button type="button" onClick={createOrder} disabled={loading} className="block w-full rounded-full bg-orange-600 px-6 py-3 text-center font-semibold text-white hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60">
-        {loading ? settings.purchaseLoadingLabel : purchased ? settings.purchaseOwnedLabel : signedIn ? settings.purchaseSignedInLabel : settings.purchaseSignedOutLabel}
+      <button
+        type="button"
+        onClick={createOrder}
+        disabled={loading}
+        className={`${compact ? "rounded-lg px-4 py-3 text-sm" : "rounded-full px-6 py-3"} block w-full whitespace-nowrap bg-orange-600 text-center font-semibold text-white hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-60`}
+      >
+        {buttonLabel}
       </button>
-      <p className="text-xs leading-5 text-slate-500">
-        {settings.purchaseHint}
-      </p>
+      {!compact ? <p className="text-xs leading-5 text-slate-500">{settings.purchaseHint}</p> : null}
       {error ? <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-600">{error}</p> : null}
     </div>
   );

@@ -6,6 +6,7 @@ const adminNav = [
   { href: "/admin/orders", label: "订单管理" },
   { href: "/admin/users", label: "用户与赠课" },
   { href: "/admin/progress", label: "学习进度" },
+  { href: "/admin/showcase", label: "学生作品" },
   { href: "/admin/content", label: "站点内容" },
 ];
 

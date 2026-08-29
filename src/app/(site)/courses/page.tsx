@@ -9,7 +9,7 @@ import { getSiteSettings } from "@/lib/site-settings";
 export default async function CoursesPage() {
   await connection();
   const [courses, settings] = await Promise.all([getPublishedCourses(), getSiteSettings()]);
-  const currentCourse = courses.find((course) => course.slug === settings.global.mainCourseSlug) ?? courses[0];
+  const currentCourse = courses.find((course) => course.slug === settings.global.featuredCourseSlug) ?? courses[0];
   const templateValues = {
     promoLabel: currentCourse?.promoLabel ?? settings.home.earlyBirdBadgeLabel,
     price: currentCourse ? formatMoney(currentCourse.priceCents, settings.global.currencyPrefix) : formatMoney(0, settings.global.currencyPrefix),

@@ -33,6 +33,29 @@ const mediaReportSchema = z.object({
   summary: z.string(),
 });
 
+const mainCourseMilestoneSchema = z.object({
+  label: z.string(),
+  description: z.string(),
+});
+
+const mainCourseTrackSchema = z.object({
+  label: z.string(),
+  title: z.string(),
+  description: z.string(),
+  focus: z.string(),
+});
+
+const mainCourseLessonOutputSchema = z.object({
+  output: z.string(),
+  skill: z.string(),
+});
+
+const mainCourseBreakdownSchema = z.object({
+  percentage: z.string(),
+  title: z.string(),
+  description: z.string(),
+});
+
 const siteConfigSchema = z.object({
   global: z.object({
     name: z.string(),
@@ -54,6 +77,7 @@ const siteConfigSchema = z.object({
     navMyCoursesLabel: z.string(),
     loginCtaLabel: z.string(),
     mainCourseSlug: z.string(),
+    featuredCourseSlug: z.string(),
     regularPriceCents: z.number(),
     ageRange: z.string(),
     serviceModel: z.string(),
@@ -221,6 +245,66 @@ const siteConfigSchema = z.object({
     serviceModelLabel: z.string(),
     ageRangeLabel: z.string(),
     sidebarNote: z.string(),
+  }),
+  mainCourseDetail: z.object({
+    eyebrow: z.string(),
+    title: z.string(),
+    subtitle: z.string(),
+    description: z.string(),
+    coverAlt: z.string(),
+    resultBadges: z.array(z.string()),
+    saleLabel: z.string(),
+    regularPriceLabel: z.string(),
+    durationLabel: z.string(),
+    validityLabel: z.string(),
+    ageRangeLabel: z.string(),
+    learningModeLabel: z.string(),
+    learningMode: z.string(),
+    viewStudentWorksLabel: z.string(),
+    lessonTaskLabel: z.string(),
+    lessonOutputLabel: z.string(),
+    includedAvailabilityPrefix: z.string(),
+    signupCtaLabel: z.string(),
+    ownedCtaLabel: z.string(),
+    availabilityBadgeSuffix: z.string(),
+    availabilityTitle: z.string(),
+    availabilityDescription: z.string(),
+    studentWorksEyebrow: z.string(),
+    studentWorksTitle: z.string(),
+    studentWorksDescription: z.string(),
+    parentTitle: z.string(),
+    parentDescription: z.string(),
+    parentMilestones: z.array(mainCourseMilestoneSchema),
+    tracksTitle: z.string(),
+    tracksDescription: z.string(),
+    tracks: z.array(mainCourseTrackSchema),
+    roadmapTitle: z.string(),
+    roadmapDescription: z.string(),
+    lessonOutputs: z.array(mainCourseLessonOutputSchema),
+    creationSpaceTitle: z.string(),
+    creationBreakdown: z.array(mainCourseBreakdownSchema),
+    teacherEyebrow: z.string(),
+    teacherTitle: z.string(),
+    teacherIntro: z.string(),
+    teacherHighlights: z.array(z.string()),
+    includedTitle: z.string(),
+    includedDescription: z.string(),
+    includedItems: z.array(z.string()),
+    audienceTitle: z.string(),
+    audience: z.array(z.string()),
+    notForTitle: z.string(),
+    notFor: z.array(z.string()),
+    requirementsTitle: z.string(),
+    requirements: z.string(),
+    faqTitle: z.string(),
+    faq: z.array(faqItemSchema),
+    purchaseNotesTitle: z.string(),
+    purchaseNotes: z.array(z.string()),
+    refundTitle: z.string(),
+    refundPolicy: z.string(),
+    closingEyebrow: z.string(),
+    closingTitle: z.string(),
+    closingDescription: z.string(),
   }),
 });
 

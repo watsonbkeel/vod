@@ -47,6 +47,141 @@ export default async function AdminContentPage() {
           这里管理前台可调整的标题、正文、按钮、图片路径、SEO、购买说明和课程详情模块。图片路径可使用 `public` 下的 URL，例如 `/assets/images/brand/genwolian-ai-logo.png`，也可使用公网可访问的 COS HTTPS URL。
         </div>
 
+        <Section
+          title="主课程详情（小小产品经理）"
+          description="此区域控制“小小产品经理·AI产品创造训练营”的专用招生页文案。课程价格、封面、有效期、课时与发布状态仍在“课程管理”中修改，避免两处配置冲突。"
+        >
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="首屏标签" name="mainCourseDetail.eyebrow" value={config.mainCourseDetail.eyebrow} />
+            <TextInput label="课程封面 alt" name="mainCourseDetail.coverAlt" value={config.mainCourseDetail.coverAlt} />
+            <TextInput label="主标题" name="mainCourseDetail.title" value={config.mainCourseDetail.title} />
+            <TextInput label="副标题" name="mainCourseDetail.subtitle" value={config.mainCourseDetail.subtitle} />
+            <TextInput label="优惠标签" name="mainCourseDetail.saleLabel" value={config.mainCourseDetail.saleLabel} />
+            <TextInput label="正价标签" name="mainCourseDetail.regularPriceLabel" value={config.mainCourseDetail.regularPriceLabel} />
+            <TextInput label="课程时长标签" name="mainCourseDetail.durationLabel" value={config.mainCourseDetail.durationLabel} />
+            <TextInput label="有效期标签" name="mainCourseDetail.validityLabel" value={config.mainCourseDetail.validityLabel} />
+            <TextInput label="年龄标签" name="mainCourseDetail.ageRangeLabel" value={config.mainCourseDetail.ageRangeLabel} />
+            <TextInput label="学习方式标签" name="mainCourseDetail.learningModeLabel" value={config.mainCourseDetail.learningModeLabel} />
+            <TextInput label="学习方式" name="mainCourseDetail.learningMode" value={config.mainCourseDetail.learningMode} />
+            <TextInput label="查看学生作品按钮" name="mainCourseDetail.viewStudentWorksLabel" value={config.mainCourseDetail.viewStudentWorksLabel} />
+            <TextInput label="报名按钮" name="mainCourseDetail.signupCtaLabel" value={config.mainCourseDetail.signupCtaLabel} />
+            <TextInput label="已购买按钮" name="mainCourseDetail.ownedCtaLabel" value={config.mainCourseDetail.ownedCtaLabel} />
+            <TextInput label="课时完成标签" name="mainCourseDetail.lessonTaskLabel" value={config.mainCourseDetail.lessonTaskLabel} />
+            <TextInput label="课时产出标签" name="mainCourseDetail.lessonOutputLabel" value={config.mainCourseDetail.lessonOutputLabel} />
+          </div>
+          <TextArea label="首屏说明" name="mainCourseDetail.description" value={config.mainCourseDetail.description} rows={4} />
+          <ListArea label="首屏成果标签" name="mainCourseDetail.resultBadges" value={config.mainCourseDetail.resultBadges} rows={5} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="未开放课时标签后缀" name="mainCourseDetail.availabilityBadgeSuffix" value={config.mainCourseDetail.availabilityBadgeSuffix} />
+            <TextInput label="未开放说明前缀" name="mainCourseDetail.includedAvailabilityPrefix" value={config.mainCourseDetail.includedAvailabilityPrefix} />
+            <TextInput label="未开放课时标题" name="mainCourseDetail.availabilityTitle" value={config.mainCourseDetail.availabilityTitle} />
+          </div>
+          <TextArea label="未开放课时说明" name="mainCourseDetail.availabilityDescription" value={config.mainCourseDetail.availabilityDescription} rows={3} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="学生作品模块标签" name="mainCourseDetail.studentWorksEyebrow" value={config.mainCourseDetail.studentWorksEyebrow} />
+            <TextInput label="学生作品模块标题" name="mainCourseDetail.studentWorksTitle" value={config.mainCourseDetail.studentWorksTitle} />
+          </div>
+          <TextArea label="学生作品模块说明" name="mainCourseDetail.studentWorksDescription" value={config.mainCourseDetail.studentWorksDescription} rows={3} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="家长成果模块标题" name="mainCourseDetail.parentTitle" value={config.mainCourseDetail.parentTitle} />
+            <TextInput label="双路线模块标题" name="mainCourseDetail.tracksTitle" value={config.mainCourseDetail.tracksTitle} />
+          </div>
+          <TextArea label="家长成果模块说明" name="mainCourseDetail.parentDescription" value={config.mainCourseDetail.parentDescription} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-5">
+            {config.mainCourseDetail.parentMilestones.map((milestone, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`成果节点 ${index + 1} 标签`} name={`mainCourseDetail.parentMilestones.${index}.label`} value={milestone.label} />
+                <div className="mt-4">
+                  <TextArea label={`成果节点 ${index + 1} 说明`} name={`mainCourseDetail.parentMilestones.${index}.description`} value={milestone.description} rows={4} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <TextArea label="双路线模块说明" name="mainCourseDetail.tracksDescription" value={config.mainCourseDetail.tracksDescription} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.mainCourseDetail.tracks.map((track, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`路线 ${index + 1} 标签`} name={`mainCourseDetail.tracks.${index}.label`} value={track.label} />
+                <div className="mt-4">
+                  <TextInput label={`路线 ${index + 1} 项目名`} name={`mainCourseDetail.tracks.${index}.title`} value={track.title} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`路线 ${index + 1} 适合对象`} name={`mainCourseDetail.tracks.${index}.description`} value={track.description} rows={3} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`路线 ${index + 1} 学习重点`} name={`mainCourseDetail.tracks.${index}.focus`} value={track.focus} rows={3} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="学习路线标题" name="mainCourseDetail.roadmapTitle" value={config.mainCourseDetail.roadmapTitle} />
+            <TextInput label="创作空间标题" name="mainCourseDetail.creationSpaceTitle" value={config.mainCourseDetail.creationSpaceTitle} />
+          </div>
+          <TextArea label="学习路线说明" name="mainCourseDetail.roadmapDescription" value={config.mainCourseDetail.roadmapDescription} rows={3} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.mainCourseDetail.lessonOutputs.map((lesson, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`第 ${index + 1} 节可见产出`} name={`mainCourseDetail.lessonOutputs.${index}.output`} value={lesson.output} />
+                <div className="mt-4">
+                  <TextInput label={`第 ${index + 1} 节能力关键词`} name={`mainCourseDetail.lessonOutputs.${index}.skill`} value={lesson.skill} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            {config.mainCourseDetail.creationBreakdown.map((item, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`创作比例 ${index + 1}`} name={`mainCourseDetail.creationBreakdown.${index}.percentage`} value={item.percentage} />
+                <div className="mt-4">
+                  <TextInput label={`创作内容 ${index + 1}`} name={`mainCourseDetail.creationBreakdown.${index}.title`} value={item.title} />
+                </div>
+                <div className="mt-4">
+                  <TextArea label={`创作说明 ${index + 1}`} name={`mainCourseDetail.creationBreakdown.${index}.description`} value={item.description} rows={4} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TextInput label="讲师模块标签" name="mainCourseDetail.teacherEyebrow" value={config.mainCourseDetail.teacherEyebrow} />
+            <TextInput label="讲师模块标题" name="mainCourseDetail.teacherTitle" value={config.mainCourseDetail.teacherTitle} />
+            <TextInput label="课程包含模块标题" name="mainCourseDetail.includedTitle" value={config.mainCourseDetail.includedTitle} />
+            <TextInput label="适合人群标题" name="mainCourseDetail.audienceTitle" value={config.mainCourseDetail.audienceTitle} />
+            <TextInput label="不适合人群标题" name="mainCourseDetail.notForTitle" value={config.mainCourseDetail.notForTitle} />
+            <TextInput label="学习前准备标题" name="mainCourseDetail.requirementsTitle" value={config.mainCourseDetail.requirementsTitle} />
+            <TextInput label="FAQ 标题" name="mainCourseDetail.faqTitle" value={config.mainCourseDetail.faqTitle} />
+            <TextInput label="购买须知标题" name="mainCourseDetail.purchaseNotesTitle" value={config.mainCourseDetail.purchaseNotesTitle} />
+            <TextInput label="退款规则标题" name="mainCourseDetail.refundTitle" value={config.mainCourseDetail.refundTitle} />
+            <TextInput label="底部行动区标签" name="mainCourseDetail.closingEyebrow" value={config.mainCourseDetail.closingEyebrow} />
+            <TextInput label="底部行动区标题" name="mainCourseDetail.closingTitle" value={config.mainCourseDetail.closingTitle} />
+          </div>
+          <TextArea label="讲师模块说明" name="mainCourseDetail.teacherIntro" value={config.mainCourseDetail.teacherIntro} rows={5} />
+          <ListArea label="讲师模块要点" name="mainCourseDetail.teacherHighlights" value={config.mainCourseDetail.teacherHighlights} rows={4} />
+          <TextArea label="课程包含模块说明" name="mainCourseDetail.includedDescription" value={config.mainCourseDetail.includedDescription} rows={3} />
+          <ListArea label="课程包含内容" name="mainCourseDetail.includedItems" value={config.mainCourseDetail.includedItems} rows={8} />
+          <ListArea label="适合人群" name="mainCourseDetail.audience" value={config.mainCourseDetail.audience} rows={4} />
+          <ListArea label="不适合人群" name="mainCourseDetail.notFor" value={config.mainCourseDetail.notFor} rows={4} />
+          <TextArea label="学习前准备正文" name="mainCourseDetail.requirements" value={config.mainCourseDetail.requirements} rows={5} />
+          <div className="grid gap-4 lg:grid-cols-2">
+            {config.mainCourseDetail.faq.map((faq, index) => (
+              <div key={index} className="rounded-2xl border border-slate-200 p-4">
+                <TextInput label={`主课程 FAQ ${index + 1} 问题`} name={`mainCourseDetail.faq.${index}.question`} value={faq.question} />
+                <div className="mt-4">
+                  <TextArea label={`主课程 FAQ ${index + 1} 回答`} name={`mainCourseDetail.faq.${index}.answer`} value={faq.answer} rows={5} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <ListArea label="购买须知" name="mainCourseDetail.purchaseNotes" value={config.mainCourseDetail.purchaseNotes} rows={5} />
+          <TextArea label="退款规则正文" name="mainCourseDetail.refundPolicy" value={config.mainCourseDetail.refundPolicy} rows={4} />
+          <TextArea label="底部行动区说明" name="mainCourseDetail.closingDescription" value={config.mainCourseDetail.closingDescription} rows={3} />
+        </Section>
+
         <Section title="全站品牌、SEO 与导航">
           <div className="grid gap-4 lg:grid-cols-2">
             <TextInput label="站点名" name="global.name" value={config.global.name} />
@@ -57,7 +192,8 @@ export default async function AdminContentPage() {
             <TextInput label="售后邮箱" name="global.supportEmail" value={config.global.supportEmail} />
             <TextInput label="Logo 图片路径" name="global.logo" value={config.global.logo} hint="建议 512 x 512 px 正方形，PNG/SVG 优先；页面实际显示约 34 x 34 px。" />
             <TextInput label="分享图路径" name="global.shareImage" value={config.global.shareImage} hint="建议 1200 x 630 px 横图，或 1024 x 1024 px 正方形；需公网可访问，不要使用会过期的签名 URL。" />
-            <TextInput label="主课程 slug" name="global.mainCourseSlug" value={config.global.mainCourseSlug} />
+            <TextInput label="专用详情课程 slug" name="global.mainCourseSlug" value={config.global.mainCourseSlug} hint="仅用于启用专门设计的课程详情页，不控制首页推荐位。" />
+            <TextInput label="首页推荐课程 slug" name="global.featuredCourseSlug" value={config.global.featuredCourseSlug} hint="首页推荐卡、首页主按钮和课程中心主推信息使用；课程必须已上架。" />
             <TextInput label="默认原价（分，兼容旧模板）" name="global.regularPriceCents" value={config.global.regularPriceCents} type="number" />
             <TextInput label="适合年龄" name="global.ageRange" value={config.global.ageRange} />
             <TextInput label="服务形式" name="global.serviceModel" value={config.global.serviceModel} />

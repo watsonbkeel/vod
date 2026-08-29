@@ -3,21 +3,28 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { CourseCard } from "@/components/course-card";
 import { SiteHeader } from "@/components/site-header";
+import { ShowcaseProjectCard } from "@/components/showcase-project-card";
 import { getPublishedCourses } from "@/lib/courses";
 import { formatMoney } from "@/lib/money";
+import { getFeaturedProjects } from "@/lib/showcase";
 import { getSiteSettings } from "@/lib/site-settings";
 
 export default async function Home() {
   await connection();
-  const [courses, settings] = await Promise.all([
+  const [courses, settings, featuredProjects] = await Promise.all([
     getPublishedCourses(),
     getSiteSettings(),
+    getFeaturedProjects(),
   ]);
   const home = settings.home;
   const global = settings.global;
-  const featuredCourse = courses[0];
+  const featuredCourse = courses.find((course) => course.slug === global.featuredCourseSlug) ?? courses[0];
+  const featuredCourseHref = featuredCourse ? `/courses/${featuredCourse.slug}` : home.primaryCtaHref;
+  const featuredCourseImage = featuredCourse?.listCoverUrl ?? featuredCourse?.coverUrl ?? home.heroImage;
+  const featuredCourseImageAlt = featuredCourse ? `${featuredCourse.title}课程封面` : home.heroImageAlt;
   const featuredSalePrice = featuredCourse ? formatMoney(featuredCourse.priceCents, global.currencyPrefix) : formatMoney(0, global.currencyPrefix);
   const featuredRegularPrice = featuredCourse ? formatMoney(featuredCourse.regularPriceCents, global.currencyPrefix) : formatMoney(0, global.currencyPrefix);
+  const featuredHasPromotion = featuredCourse ? featuredCourse.regularPriceCents > featuredCourse.priceCents : false;
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
       <SiteHeader />
@@ -33,7 +40,7 @@ export default async function Home() {
             {home.content}
           </p>
           <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row">
-            <Link href={home.primaryCtaHref} className="rounded-full bg-slate-950 px-6 py-3 text-center font-medium text-white hover:bg-slate-800">
+            <Link href={featuredCourseHref} className="rounded-full bg-slate-950 px-6 py-3 text-center font-medium text-white hover:bg-slate-800">
               {home.primaryCtaLabel}
             </Link>
             <Link href={home.secondaryCtaHref} className="rounded-full border border-slate-300 px-6 py-3 text-center font-medium text-slate-700 hover:border-slate-950 hover:text-slate-950">
@@ -51,12 +58,14 @@ export default async function Home() {
         <div className="grid gap-4">
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:rounded-3xl">
             <div className="relative aspect-[4/3] bg-slate-900 sm:aspect-[4/3]">
-              <Image src={home.heroImage} alt={home.heroImageAlt} fill priority sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover" />
+              <Image src={featuredCourseImage} alt={featuredCourseImageAlt} fill priority sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover" />
             </div>
             <div className="p-4 sm:p-6">
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
                 <span className="rounded-full bg-orange-50 px-3 py-1 text-orange-700">{featuredCourse?.promoLabel ?? home.earlyBirdBadgeLabel} {featuredSalePrice}</span>
-                <span className="rounded-full bg-slate-100 px-3 py-1 line-through">{home.regularPriceBadgeLabel} {featuredRegularPrice}</span>
+                {featuredHasPromotion ? (
+                  <span className="rounded-full bg-slate-100 px-3 py-1 line-through">{home.regularPriceBadgeLabel} {featuredRegularPrice}</span>
+                ) : null}
                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">{global.serviceModel}</span>
               </div>
               <h2 className="mt-4 text-xl font-semibold sm:text-2xl">{featuredCourse?.title ?? home.title}</h2>
@@ -91,23 +100,31 @@ export default async function Home() {
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">{home.studentWorksTitle}</h2>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{home.studentWorksIntro}</p>
           </div>
-          <Link href={home.studentWorksCtaHref} className="w-fit rounded-full bg-slate-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800">
+          <Link href="/students" className="w-fit rounded-full bg-slate-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800">
             {home.studentWorksCtaLabel}
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {home.studentWorks.map((work) => (
-            <article key={work.title} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-              <div className="relative aspect-[894/1116] bg-slate-100">
-                <Image src={work.image} alt={work.imageAlt} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-slate-950">{work.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{work.description}</p>
-              </div>
-            </article>
-          ))}
-        </div>
+        {featuredProjects.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredProjects.map((project, index) => (
+              <ShowcaseProjectCard key={project.id} project={project} student={project.student} priority={index < 2} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {home.studentWorks.map((work) => (
+              <article key={work.title} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+                <div className="relative aspect-[894/1116] bg-slate-100">
+                  <Image src={work.image} alt={work.imageAlt} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+                </div>
+                <div className="p-4">
+                  <h3 className="font-semibold text-slate-950">{work.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{work.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
       <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
         <div className="grid gap-4 rounded-3xl bg-slate-950 p-6 text-white md:grid-cols-3 md:p-8">

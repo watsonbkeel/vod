@@ -76,6 +76,9 @@ describe("homework markdown parser", () => {
       "角色2是谁？要测试什么？可能发现什么问题？",
     ]);
     assert.equal(parsed.questions[2].id, "reflection");
+    assert.equal(parsed.questions[2].prompt, "回顾 8 节课，你最重要的收获是什么？");
+    assert.ok(!parsed.questions[2].prompt.includes("提交物"));
+    assert.ok(!parsed.questions[2].prompt.includes("平台记录"));
     assert.equal(parsed.deliverables.length, 3);
     assert.equal(parsed.parentSummary.length, 2);
   });

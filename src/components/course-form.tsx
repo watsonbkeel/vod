@@ -24,9 +24,14 @@ export function CourseForm({
         </label>
       </div>
       <label className="block text-sm font-medium text-slate-700">
-        课程封面图片 URL
+        课程详情长封面 URL
         <input name="coverUrl" defaultValue={course?.coverUrl ?? ""} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="/assets/images/courses/course-cover.jpg 或 COS HTTPS URL" />
-        <span className="mt-1 block text-xs leading-5 text-slate-400">建议 1600 x 900 px，16:9 横图，主体居中；可使用 public 下路径或公网可访问的 COS HTTPS URL，不要使用会过期的签名 URL。</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-400">课程详情页使用。建议 1600 x 900 px，16:9 横图，主体居中；可使用 public 下路径或公网可访问的 COS HTTPS URL，不要使用会过期的签名 URL。</span>
+      </label>
+      <label className="block text-sm font-medium text-slate-700">
+        首页/课程列表方封面 URL
+        <input name="listCoverUrl" defaultValue={course?.listCoverUrl ?? ""} className="mt-2 w-full rounded-2xl border border-slate-200 px-4 py-3" placeholder="/assets/images/courses/course-square-cover.png 或 COS HTTPS URL" />
+        <span className="mt-1 block text-xs leading-5 text-slate-400">首页和课程列表卡片使用。建议 1:1 方图；留空时会自动使用上方的课程详情长封面。</span>
       </label>
       <label className="block text-sm font-medium text-slate-700">
         课程简介

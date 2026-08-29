@@ -1,12 +1,15 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { MainCourseDetail } from "@/components/main-course-detail";
 import { PurchaseBox } from "@/components/purchase-box";
 import { SiteHeader } from "@/components/site-header";
 import { getUserId } from "@/lib/auth/user";
 import { getPublishedCourseBySlug } from "@/lib/courses";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/money";
+import { getPublicProjects } from "@/lib/showcase";
 import { formatTemplate } from "@/lib/site-content";
 import { getSiteSettings } from "@/lib/site-settings";
 
@@ -43,8 +46,35 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
 
   const detail = settings.courseDetail;
   const global = settings.global;
+  const isMainCourse = course.slug === global.mainCourseSlug;
   const salePrice = formatMoney(course.priceCents, global.currencyPrefix);
   const regularPrice = formatMoney(course.regularPriceCents, global.currencyPrefix);
+  const hasPromotion = course.regularPriceCents > course.priceCents;
+  const serviceModel = isMainCourse ? "项目制学习" : global.serviceModel;
+  const sidebarNote = isMainCourse
+    ? detail.sidebarNote
+    : "这里的课时数量按当前课程已上传并可播放的视频实时统计。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}";
+
+  if (isMainCourse) {
+    const publicProjects = await getPublicProjects();
+    const selectedSlugs = ["class-diary", "ai-coding-tower-defense", "ai-warm-voice"];
+    const selectedProjects = selectedSlugs
+      .map((projectSlug) => publicProjects.find((project) => project.slug === projectSlug))
+      .filter((project): project is (typeof publicProjects)[number] => Boolean(project));
+
+    return (
+      <>
+        <SiteHeader />
+        <MainCourseDetail
+          course={course}
+          settings={settings}
+          signedIn={Boolean(userId)}
+          purchased={Boolean(entitlement)}
+          showcaseProjects={selectedProjects}
+        />
+      </>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50">
@@ -64,31 +94,31 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
                 <span key={item} className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">{item}</span>
               ))}
             </div>
+            <Link href="/projects" className="mt-6 inline-flex border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-950 hover:text-slate-950">
+              查看学生作品案例
+            </Link>
             </div>
           </div>
-          <div id="course-plan" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-            <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.outlineTitle}</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-600">{detail.outlineIntro}</p>
-            <div className="mt-6 grid gap-4">
-              {detail.plannedLessons.map((lesson, index) => (
-                <article key={lesson.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
-                  <div className="flex gap-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-600 ring-1 ring-slate-200">
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-slate-950">{lesson.title}</h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{lesson.summary}</p>
-                      <p className="mt-3 text-sm leading-6 text-slate-500">
-                        <span className="font-medium text-slate-700">{detail.lessonDeliverableLabel}：</span>
-                        {lesson.deliverable}
-                      </p>
+          {course.outlineLessons.length > 0 ? (
+            <div id="course-plan" className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+              <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.outlineTitle}</h2>
+              <div className="mt-6 grid gap-4">
+                {course.outlineLessons.map((lesson) => (
+                  <article key={lesson.title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
+                    <div className="flex gap-4">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-slate-600 ring-1 ring-slate-200">
+                        {lesson.sortOrder}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-slate-950">{lesson.title}</h3>
+                        {lesson.summary ? <p className="mt-2 text-sm leading-6 text-slate-600">{lesson.summary}</p> : null}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : null}
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
             <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.playableOutlineTitle}</h2>
             <div className="mt-6 divide-y divide-slate-100">
@@ -108,38 +138,42 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
               ) : null}
             </div>
           </div>
-          <ContentSection title={detail.outcomesTitle} items={detail.outcomes} />
-          <div className="grid gap-6 md:grid-cols-2">
-            <ContentSection title={detail.audienceTitle} items={detail.audience} />
-            <ContentSection title={detail.notForTitle} items={detail.notFor} />
-          </div>
-          <ContentSection title={detail.highlightsTitle} items={detail.highlights} />
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-            <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.requirementsTitle}</h2>
-            <p className="mt-4 leading-7 text-slate-600">{detail.requirements}</p>
-          </div>
-          <ContentSection title={detail.purchaseNotesTitle} items={detail.purchaseNotes} />
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-            <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.refundTitle}</h2>
-            <p className="mt-4 leading-7 text-slate-600">{detail.refundPolicy}</p>
-          </div>
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
-            <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.faqTitle}</h2>
-            <div className="mt-6 divide-y divide-slate-100">
-              {detail.faq.map((item) => (
-                <div key={item.question} className="py-5 first:pt-0 last:pb-0">
-                  <h3 className="font-semibold text-slate-950">{item.question}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{item.answer}</p>
+          {isMainCourse ? (
+            <>
+              <ContentSection title={detail.outcomesTitle} items={detail.outcomes} />
+              <div className="grid gap-6 md:grid-cols-2">
+                <ContentSection title={detail.audienceTitle} items={detail.audience} />
+                <ContentSection title={detail.notForTitle} items={detail.notFor} />
+              </div>
+              <ContentSection title={detail.highlightsTitle} items={detail.highlights} />
+              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+                <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.requirementsTitle}</h2>
+                <p className="mt-4 leading-7 text-slate-600">{detail.requirements}</p>
+              </div>
+              <ContentSection title={detail.purchaseNotesTitle} items={detail.purchaseNotes} />
+              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+                <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.refundTitle}</h2>
+                <p className="mt-4 leading-7 text-slate-600">{detail.refundPolicy}</p>
+              </div>
+              <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-8">
+                <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">{detail.faqTitle}</h2>
+                <div className="mt-6 divide-y divide-slate-100">
+                  {detail.faq.map((item) => (
+                    <div key={item.question} className="py-5 first:pt-0 last:pb-0">
+                      <h3 className="font-semibold text-slate-950">{item.question}</h3>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{item.answer}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            </>
+          ) : null}
         </div>
         <aside className="h-fit rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24">
           <div className="rounded-2xl bg-gradient-to-br from-slate-950 to-cyan-800 p-6 text-white">
             <p className="text-sm text-cyan-100">{course.promoLabel || detail.priceLabel}</p>
             <p className="mt-2 text-3xl font-bold sm:text-4xl">{salePrice}</p>
-            <p className="mt-2 text-sm text-slate-300 line-through">{detail.regularPriceLabel} {regularPrice}</p>
+            {hasPromotion ? <p className="mt-2 text-sm text-slate-300 line-through">{detail.regularPriceLabel} {regularPrice}</p> : null}
             <p className="mt-3 text-sm text-slate-200">{detail.validityPrefix} {course.validity}</p>
           </div>
           <dl className="mt-6 space-y-3 text-sm text-slate-600">
@@ -153,7 +187,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
             </div>
             <div className="flex justify-between gap-4">
               <dt>{detail.serviceModelLabel}</dt>
-              <dd className="text-right font-medium text-slate-950">{global.serviceModel}</dd>
+              <dd className="text-right font-medium text-slate-950">{serviceModel}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt>{detail.ageRangeLabel}</dt>
@@ -161,7 +195,7 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
             </div>
           </dl>
           <div className="mt-6 rounded-2xl bg-slate-50 p-4 text-xs leading-5 text-slate-500">
-            {formatTemplate(detail.sidebarNote, { supportEmail: global.supportEmail })}
+            {formatTemplate(sidebarNote, { supportEmail: global.supportEmail })}
           </div>
           <PurchaseBox courseId={course.id} signedIn={Boolean(userId)} purchased={Boolean(entitlement)} settings={settings.global} />
         </aside>

@@ -39,6 +39,7 @@ export type ParsedHomeworkMarkdown = {
 };
 
 const QUESTION_TYPE_SET = new Set<string>(HOMEWORK_QUESTION_TYPES);
+const QUESTION_CONTENT_STOP_HEADINGS = new Set(["提交物", "平台记录/家长可见摘要建议"]);
 
 function stripQuotes(value: string) {
   return value.trim().replace(/^["']|["']$/g, "");
@@ -114,6 +115,16 @@ function splitTeacherReference(content: string) {
   };
 }
 
+function trimQuestionContent(content: string) {
+  const lines = content.split("\n");
+  const stopIndex = lines.findIndex((line) => {
+    const match = line.match(/^##\s+(.+?)\s*$/);
+    return Boolean(match && QUESTION_CONTENT_STOP_HEADINGS.has(match[1].trim()));
+  });
+
+  return (stopIndex === -1 ? content : lines.slice(0, stopIndex).join("\n")).trim();
+}
+
 function bulletItems(content: string) {
   return content
     .split("\n")
@@ -158,7 +169,7 @@ export function parseHomeworkMarkdown(rawMarkdown: string, fallbackTitle = "课�
       throw new Error(`作业题目“${cleanQuestionTitle(lines[0])}”的 type 无效`);
     }
 
-    const content = lines.slice(2).join("\n");
+    const content = trimQuestionContent(lines.slice(2).join("\n"));
     const { prompt, teacherReference } = splitTeacherReference(content);
     const options = meta.type === "multi_select_reason" ? bulletItems(prompt.split(/可选项：/)[1] ?? prompt) : [];
     const fields = meta.type === "short_text_group" ? bulletItems(prompt) : [];

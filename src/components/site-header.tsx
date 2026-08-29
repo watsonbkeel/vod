@@ -9,6 +9,7 @@ export async function SiteHeader() {
   const navItems = [
     { href: "/", label: settings.global.navHomeLabel },
     { href: "/courses", label: settings.global.navCoursesLabel },
+    { href: "/students", label: "学生作品" },
     { href: "/about", label: settings.global.navAboutLabel },
     { href: "/my-courses", label: settings.global.navMyCoursesLabel },
   ];
@@ -36,8 +37,11 @@ export async function SiteHeader() {
             )
           ))}
         </nav>
+        <Link href="/students" className="ml-auto text-sm font-medium text-slate-600 transition hover:text-slate-950 md:hidden">
+          作品
+        </Link>
         {user ? (
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <a href="/my-courses" className="max-w-32 truncate rounded-full bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 sm:max-w-44 sm:px-4">
               <span className="sm:hidden">{settings.global.navMyCoursesLabel}</span>
               <span className="hidden sm:inline">{user.phone}</span>

@@ -1,5 +1,5 @@
 export const SITE_BRAND = {
-  name: "跟我练-AI编程",
+  name: "跟我练-AI创造",
   shortName: "跟我练AI",
   teacherName: "Watson",
   teacherDisplayName: "Watson 老师",
@@ -329,7 +329,22 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 export function mergeSiteConfigWithDefaults(defaultValue: unknown, overrideValue: unknown): unknown {
   if (Array.isArray(defaultValue)) {
-    return Array.isArray(overrideValue) ? overrideValue : defaultValue;
+    if (!Array.isArray(overrideValue)) {
+      return defaultValue;
+    }
+
+    const fallbackItem = defaultValue[0];
+    if (fallbackItem === undefined) {
+      return overrideValue;
+    }
+
+    if (isPlainObject(fallbackItem)) {
+      return overrideValue.map((item, index) =>
+        mergeSiteConfigWithDefaults(defaultValue[index] ?? fallbackItem, item),
+      );
+    }
+
+    return overrideValue.filter((item) => typeof item === typeof fallbackItem);
   }
 
   if (isPlainObject(defaultValue)) {
@@ -339,8 +354,163 @@ export function mergeSiteConfigWithDefaults(defaultValue: unknown, overrideValue
     );
   }
 
-  return overrideValue === undefined || overrideValue === null ? defaultValue : overrideValue;
+  return overrideValue === undefined || overrideValue === null || typeof overrideValue !== typeof defaultValue
+    ? defaultValue
+    : overrideValue;
 }
+
+export const MAIN_COURSE_DETAIL_CONTENT = {
+  eyebrow: "9–15岁｜8节课｜项目制AI创造",
+  title: "小小产品经理·AI产品创造训练营",
+  subtitle: "8节课完成第一个可演示的AI产品",
+  description:
+    "孩子将选择“生活工具”或“数字游戏”方向，像真正的产品经理一样，从发现问题、设计原型，到与AI协作实现、邀请用户测试，最终交付作品链接、1分钟演示和项目复盘。",
+  coverAlt: "小小产品经理AI产品创造训练营课程封面",
+  resultBadges: ["真实数字作品", "AI协作记录", "产品结构图", "项目复盘", "个人作品集"],
+  saleLabel: "新班优惠",
+  regularPriceLabel: "正价",
+  durationLabel: "课程时长",
+  validityLabel: "学习有效期",
+  ageRangeLabel: "适合年龄",
+  learningModeLabel: "学习方式",
+  learningMode: "项目制学习",
+  viewStudentWorksLabel: "查看学生作品",
+  lessonTaskLabel: "本节完成：",
+  lessonOutputLabel: "可见产出：",
+  includedAvailabilityPrefix: "课程包含",
+  signupCtaLabel: "立即报名",
+  ownedCtaLabel: "进入学习",
+  availabilityBadgeSuffix: "节完整项目课",
+  availabilityTitle: "课程内容更新中。",
+  availabilityDescription: "课时按实际上传和开放状态显示，未开放内容不会计入当前可播放目录。",
+  studentWorksEyebrow: "真实作品案例",
+  studentWorksTitle: "先看看学生已经做出了什么",
+  studentWorksDescription: "以下均为已公开的学生化名作品案例。重点不只是完成页面，而是从真实问题、规则和体验出发做出清楚的产品选择。",
+  parentTitle: "家长最终能看到什么？",
+  parentDescription: "学习过程有阶段成果，孩子的思考、选择和改进能被持续看见。",
+  parentMilestones: [
+    { label: "第2节", description: "孩子完成项目立项卡，能说清楚作品给谁用、解决什么问题。" },
+    { label: "第4节", description: "完成第一版可交互原型，想法开始变成看得见的产品。" },
+    { label: "第6节", description: "完成核心功能和个性化内容，作品开始体现孩子自己的选择。" },
+    { label: "第7节", description: "邀请家长或同学体验，记录问题并完成至少一次迭代。" },
+    { label: "第8节", description: "交付作品链接或二维码、作品封面、1分钟演示和项目复盘。" },
+  ],
+  tracksTitle: "选择孩子更感兴趣的创作方向",
+  tracksDescription: "学生在项目开始时选择一条路线，建议完成整个8节课项目后再切换。",
+  tracks: [
+    {
+      label: "生活工具线",
+      title: "我的心情日记本",
+      description: "适合喜欢观察生活、解决实际问题、设计界面的孩子。",
+      focus: "学习用户需求、页面结构、内容组织和使用体验。",
+    },
+    {
+      label: "数字游戏线",
+      title: "极速点击挑战",
+      description: "适合喜欢游戏、规则、挑战和即时反馈的孩子。",
+      focus: "学习游戏目标、规则设计、难度调整和玩家体验。",
+    },
+  ],
+  roadmapTitle: "8节课学习路线",
+  roadmapDescription: "每节课只解决当前项目的一件关键事，让孩子始终知道这一步要完成什么、留下什么成果。",
+  lessonOutputs: [
+    { output: "项目问题卡", skill: "发现问题" },
+    { output: "项目立项卡", skill: "需求分析" },
+    { output: "产品结构图或游戏规则图", skill: "流程设计" },
+    { output: "第一版可交互原型", skill: "原型设计" },
+    { output: "可运行的核心体验", skill: "协作实现" },
+    { output: "个性化作品版本", skill: "产品表达" },
+    { output: "测试清单与迭代记录", skill: "测试迭代" },
+    { output: "作品链接、封面、演示与复盘", skill: "项目表达" },
+  ],
+  creationSpaceTitle: "每个孩子都有完成感，也保留自己的创作空间",
+  creationBreakdown: [
+    { percentage: "50%", title: "基础项目框架", description: "保证每个学生都能完成核心体验，而不是从空白开始卡住。" },
+    { percentage: "30%", title: "个性化设计", description: "学生决定主题、内容、视觉和部分功能，让作品有自己的表达。" },
+    { percentage: "20%", title: "自主挑战", description: "学生提出并尝试一个扩展想法，练习判断、修改与验证。" },
+  ],
+  teacherEyebrow: "讲师方法",
+  teacherTitle: "为什么由Watson老师带孩子做产品？",
+  teacherIntro:
+    "Watson老师拥有20年+互联网产品与运营经验，曾负责腾讯云AI相关产品工作，也是腾讯中级讲师，并连续组织过3届大学生腾讯云AI+小程序赛事。这些经历在课堂中会转化为孩子能用的项目方法，而不是一份成人简历。",
+  teacherHighlights: [
+    "帮助孩子判断什么问题值得解决。",
+    "教孩子做功能取舍，而不是堆功能。",
+    "教孩子正确使用和验收AI输出。",
+    "帮助孩子把作品讲清楚、展示出来。",
+  ],
+  includedTitle: "你购买的不只是8个视频",
+  includedDescription: "以下为本课程当前项目学习中使用的内容与资料，不包含未确认的直播答疑、作品点评或额外服务承诺。",
+  includedItems: [
+    "8节项目制课程内容",
+    "新生设备和账号准备指引",
+    "基础项目框架",
+    "素材与任务模板",
+    "AI协作记录模板",
+    "项目立项卡",
+    "测试与复盘模板",
+    "作品集整理指引",
+  ],
+  audienceTitle: "适合人群",
+  audience: [
+    "9-15岁，对生活工具、小游戏、AI 或数字产品创作感兴趣的孩子。",
+    "零基础也可以开始，希望从真实项目中学习产品思维的孩子。",
+    "希望孩子练习需求分析、用户体验、项目管理、AI协作与表达展示的家庭。",
+    "愿意长期积累作品，而不是只完成一次性模板练习的学生。",
+  ],
+  notForTitle: "不适合人群",
+  notFor: [
+    "只希望 AI 一键生成、自己不愿意参与判断、测试和修改的学习目标。",
+    "完全不愿意动手操作，或只想短期拿证书的学习目标。",
+    "期待 8 节课完成复杂商业软件或高难度完整游戏的预期。",
+    "无法准备电脑，或无法在首月安排基础工具与账号配置的家庭。",
+  ],
+  requirementsTitle: "学习前准备",
+  requirements:
+    "零基础可以开始。新生入门阶段会完成电脑、账号、工具、基础项目框架和产品创作流程准备。需要一台可联网的 Windows 或 Mac 电脑；9-11 岁学生建议家长协助完成前期设备和账号配置。",
+  faqTitle: "常见问题",
+  faq: [
+    {
+      question: "这门课主要培养孩子什么能力？",
+      answer:
+        "课程重点培养产品思维、问题发现、需求分析、用户体验设计、AI协作、项目管理、测试迭代和项目表达能力。孩子会在真实项目中练习如何把一个想法变成可体验的数字产品。",
+    },
+    {
+      question: "孩子不会编程，可以学吗？",
+      answer:
+        "完全可以。就像产品经理不需要独自完成全部技术实现一样，孩子主要学习如何发现问题、规划产品、表达需求、协作 AI、检查结果和改进体验。技术工具是实现创意的工具，不是入门门槛。",
+    },
+    {
+      question: "和普通编程课有什么区别？",
+      answer:
+        "编程课通常重点学习语法、工具或算法；这门训练营重点学习怎样把想法变成产品，包括做什么、给谁用、如何设计、怎样测试、怎样迭代，以及如何借助 AI 完成协作实现。",
+    },
+    {
+      question: "8节课能完成什么？",
+      answer:
+        "8节课的目标是一件可运行、可体验、可演示的 MVP 数字产品。老师提供基础项目框架和素材，孩子负责选题、需求、结构、个性化设计、测试和至少一个自主挑战。",
+    },
+    {
+      question: "家长能看到什么？",
+      answer:
+        "家长会看到作品链接或二维码、封面、演示、项目复盘，以及孩子在问题发现、产品设计、AI协作、测试改进和表达上的成长记录，而不只是一个最终截图。",
+    },
+  ],
+  purchaseNotesTitle: "购买须知",
+  purchaseNotes: [
+    "8 节构成 1 个完整训练项目，交付目标是可运行、可体验、可演示的 MVP 数字产品。",
+    "学生可在项目月开始选择工具产品线或数字游戏创造线；建议完成当月作品后再切换主线。",
+    "老师提供基础项目框架、素材与任务模板，学生需要完成选题、需求、结构、个性化设计和至少一个自主挑战。",
+    "课程重视孩子的创意、产品判断、测试和表达，不承诺竞赛获奖、升学录取或达到某一技术等级。",
+    "课程有效期为365天，自支付成功并开通课程权益之日起计算。",
+  ],
+  refundTitle: "退款规则",
+  refundPolicy:
+    "课程包含数字内容和新生支持安排。购买后如未开始观看任何付费课时、未使用新生支持服务，可在购买后7日内申请退款；如已开始观看付费课时或已使用新生支持服务，原则上不支持无理由退款。重复支付或系统故障导致权益未开通等问题，经核实后可退款或补开权益。",
+  closingEyebrow: "从第一个作品开始",
+  closingTitle: "让孩子把一个想法，做成真正能展示的数字产品。",
+  closingDescription: "产品思维来自一次次真实判断、测试和改进。首个训练项目从一件可以演示的作品开始。",
+} as const;
 
 export const DEFAULT_SITE_CONFIG = {
   global: {
@@ -353,10 +523,10 @@ export const DEFAULT_SITE_CONFIG = {
     slogan: SITE_BRAND.slogan,
     logo: SITE_BRAND.logo,
     shareImage: SITE_BRAND.shareImage,
-    siteTitle: "跟我练AI编程｜Watson老师带孩子用AI做真实小程序",
+    siteTitle: "跟我练-AI创造｜Watson老师带孩子用AI做真实小程序",
     siteDescription:
       "前腾讯AI产品专家 Watson 老师设计的青少年 AI 编程项目课，面向9-15岁孩子，8节课从0到1完成微信小程序作品。不只学代码，更学习产品思维、AI协作、隐私责任和项目展示。",
-    ogTitle: "跟我练AI编程｜Watson老师带孩子用AI做真实小程序",
+    ogTitle: "跟我练-AI创造｜Watson老师带孩子用AI做真实小程序",
     ogDescription: SITE_BRAND.slogan,
     navHomeLabel: "首页",
     navCoursesLabel: "课程",
@@ -364,6 +534,7 @@ export const DEFAULT_SITE_CONFIG = {
     navMyCoursesLabel: "我的课程",
     loginCtaLabel: "登录",
     mainCourseSlug: MAIN_COURSE.slug,
+    featuredCourseSlug: MAIN_COURSE.slug,
     regularPriceCents: MAIN_COURSE.regularPriceCents,
     ageRange: MAIN_COURSE.ageRange,
     serviceModel: MAIN_COURSE.serviceModel,
@@ -534,4 +705,5 @@ export const DEFAULT_SITE_CONFIG = {
     ageRangeLabel: "适合年龄",
     sidebarNote: "这里的课时数量按已上传并可播放的视频实时统计；完整课程规划为8节课。新课时完成视频绑定后会自动进入课程目录。支付成功后进入“我的课程”学习，售后邮箱：{supportEmail}",
   },
+  mainCourseDetail: MAIN_COURSE_DETAIL_CONTENT,
 } as const;
