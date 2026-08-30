@@ -22,6 +22,21 @@ function runWaitForHttp(args: string[]) {
   });
 }
 
+function startWaitForHttp(args: string[]) {
+  let output = "";
+  const child = spawn(process.execPath, [script, ...args], { cwd: root });
+  child.stdout.on("data", (chunk) => {
+    output += chunk.toString();
+  });
+  child.stderr.on("data", (chunk) => {
+    output += chunk.toString();
+  });
+  const result = new Promise<{ code: number | null; output: string }>((resolve) => {
+    child.on("close", (code) => resolve({ code, output }));
+  });
+  return { child, result };
+}
+
 async function startServer(handler: (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse) => void) {
   const server = createServer(handler);
   server.listen(0, "127.0.0.1");
@@ -37,21 +52,54 @@ async function closeServer(server: Server) {
 }
 
 describe("wait-for-http readiness probe", () => {
-  it("waits for a server that becomes ready after two seconds", async () => {
-    const server = createServer((_request, response) => {
-      response.writeHead(200).end("ok");
+  it("does not succeed on 503 and succeeds after the server is explicitly opened", async () => {
+    let ready = false;
+    let requestCount = 0;
+    let resolveSecondRequest: (() => void) | undefined;
+    let resolveThirdRequest: (() => void) | undefined;
+    const secondRequest = new Promise<void>((resolve) => {
+      resolveSecondRequest = resolve;
     });
-    const port = 39991;
-    const url = `http://127.0.0.1:${port}/`;
-    const listenTimer = setTimeout(() => server.listen(port, "127.0.0.1"), 2000);
-    const resultPromise = runWaitForHttp(["--url", url, "--timeout-ms", "5000", "--interval-ms", "100"]);
+    const thirdRequest = new Promise<void>((resolve) => {
+      resolveThirdRequest = resolve;
+    });
+    const server = createServer((_request, response) => {
+      requestCount += 1;
+      const status = ready ? 200 : 503;
+      response.writeHead(status).end(status === 200 ? "ready" : "not ready");
+      if (requestCount === 2) {
+        resolveSecondRequest?.();
+      }
+      if (requestCount === 3) {
+        resolveThirdRequest?.();
+      }
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const { child, result: resultPromise } = startWaitForHttp([
+      "--url",
+      `http://127.0.0.1:${address.port}/`,
+      "--timeout-ms",
+      "5000",
+      "--interval-ms",
+      "100",
+    ]);
+
+    await secondRequest;
+    assert.equal(child.exitCode, null, "probe must still be running after receiving only 503 responses");
+    assert.equal(ready, false);
+    ready = true;
+    await thirdRequest;
     const result = await resultPromise;
-    clearTimeout(listenTimer);
     await closeServer(server).catch(() => undefined);
 
     assert.equal(result.code, 0, result.output);
+    assert.ok(requestCount >= 3, `expected at least 3 probe requests, received ${requestCount}`);
     assert.match(result.output, /READY_AFTER_MS=\d+/);
-    assert.ok(Number(result.output.match(/READY_AFTER_MS=(\d+)/)?.[1]) >= 1900, result.output);
+    const elapsedMs = Number(result.output.match(/READY_AFTER_MS=(\d+)/)?.[1]);
+    assert.ok(Number.isInteger(elapsedMs) && elapsedMs >= 0 && elapsedMs < 5000, result.output);
   });
 
   it("fails within the timeout when the address never accepts connections", async () => {
