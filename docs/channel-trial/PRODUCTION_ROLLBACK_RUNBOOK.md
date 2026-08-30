@@ -14,7 +14,7 @@ FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 
 ## 自动启动失败回滚
 
-`scripts/deploy-standalone.sh` 在切换 `current` 后启动服务并执行 `systemctl is-active`。启动失败时会把 `current` 原子切回上一 release，并重新启动服务。
+`scripts/deploy-standalone.sh` 在切换 `current` 后启动服务并执行 `systemctl is-active`，随后以条件轮询等待 HTTP readiness。启动进程退出、HTTP 返回非 2xx/3xx 或在超时内没有真正响应时，会把 `current` 原子切回上一 release，并使用同一个 readiness 检查确认旧 release 恢复。不要以 `systemd active` 作为 HTTP 已可用的替代条件，也不要加入固定 `sleep`。
 
 检查：
 
@@ -22,6 +22,16 @@ FINAL_INTEGRATION_COMMIT：`d1d21353e63ef335551eb8fecb041cf8761df24e`
 readlink -f /root/vod/releases/current
 systemctl is-active vod.service
 journalctl -u vod.service -n 100 --no-pager
+```
+
+可以用以下命令复核 HTTP 和 MainPID：
+
+```bash
+node /root/vod/vod-channel-trial-integration/scripts/wait-for-http.cjs \
+  --url http://127.0.0.1:13000/ \
+  --timeout-ms 30000 \
+  --interval-ms 250 \
+  --pid "$(systemctl show vod.service -p MainPID --value)"
 ```
 
 如果自动回滚未完成，按以下手工步骤处理。
@@ -43,7 +53,11 @@ ln -s /root/vod/releases/<verified-commit> /root/vod/releases/current.rollback.$
 mv -Tf /root/vod/releases/current.rollback.$$ /root/vod/releases/current
 systemctl start vod.service
 systemctl is-active vod.service
-curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
+node /root/vod/vod-channel-trial-integration/scripts/wait-for-http.cjs \
+  --url http://127.0.0.1:13000/ \
+  --timeout-ms 30000 \
+  --interval-ms 250 \
+  --pid "$(systemctl show vod.service -p MainPID --value)"
 ```
 
 不要删除现有 release、不要覆盖 `/root/vod/vod`、不要使用 `git reset --hard` 或 `git checkout --`。
@@ -62,7 +76,11 @@ CHANNEL_TRIAL_PUBLIC_ENABLED=false
 ```bash
 systemctl restart vod.service
 systemctl is-active vod.service
-curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
+node /root/vod/vod-channel-trial-integration/scripts/wait-for-http.cjs \
+  --url http://127.0.0.1:13000/ \
+  --timeout-ms 30000 \
+  --interval-ms 250 \
+  --pid "$(systemctl show vod.service -p MainPID --value)"
 ```
 
 这会关闭公开试听、短链入口和试听后台，不会删除已经产生的业务数据。

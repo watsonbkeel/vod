@@ -111,6 +111,10 @@ npx prisma migrate status
 
 `scripts/deploy-standalone.sh` 只接受干净 worktree，构建后把 standalone、静态资源和 public 组装到 `/root/vod/releases/<commit>`，再以同一文件系统内的 `current` symlink 原子切换。它会保留上一 release，并在新服务启动失败时切回旧 release。
 
+服务启动后，脚本先确认 `systemd` unit 为 active，再调用 `scripts/wait-for-http.cjs` 对 `DEPLOY_READY_URL`（默认 `http://127.0.0.1:13000/`）进行条件轮询。只有 HTTP 状态为 200-399 且对应 `MainPID` 仍存活时才算启动成功；默认超时 30 秒、轮询间隔 250ms，可通过 `DEPLOY_READY_TIMEOUT_MS` 和 `DEPLOY_READY_INTERVAL_MS` 调整。禁止用固定 `sleep` 替代该检查。
+
+新 release 在 systemd active 后如果 HTTP 未就绪、进程退出或超时，脚本会原子切回上一 release，并使用同一 readiness 检查确认回滚服务真正可用；回滚检查失败时保留失败状态和 journal 供人工处置。
+
 批准后从候选 worktree执行：
 
 ```bash
@@ -130,6 +134,16 @@ systemctl show vod.service --property=MainPID --property=ExecMainStartTimestamp 
 curl --fail --silent --show-error --max-time 10 -I http://127.0.0.1:13000/
 curl --fail --silent --show-error --max-time 10 -I https://v.bkeel.com/
 journalctl -u vod.service -n 100 --no-pager
+```
+
+如需单独复核同一 readiness 逻辑：
+
+```bash
+node scripts/wait-for-http.cjs \
+  --url http://127.0.0.1:13000/ \
+  --timeout-ms 30000 \
+  --interval-ms 250 \
+  --pid "$(systemctl show vod.service -p MainPID --value)"
 ```
 
 ## 旧功能和新功能 smoke test

@@ -11,6 +11,9 @@ COMMIT="$(git -C "$ROOT_DIR" rev-parse HEAD)"
 RELEASE_DIR="${RELEASE_ROOT}/${COMMIT}"
 STAGING_DIR="${RELEASE_ROOT}/.staging-${COMMIT}-$$"
 BACKUP_ROOT="${RELEASE_ROOT}/backups"
+READY_URL="${DEPLOY_READY_URL:-http://127.0.0.1:13000/}"
+READY_TIMEOUT_MS="${DEPLOY_READY_TIMEOUT_MS:-30000}"
+READY_INTERVAL_MS="${DEPLOY_READY_INTERVAL_MS:-250}"
 STAGING_MOVED=0
 
 cleanup() {
@@ -80,10 +83,17 @@ if [ -n "$previous_target" ] && [ -d "$previous_target" ]; then
 fi
 
 rollback() {
+  trap - ERR
   if [ -n "$previous_target" ] && [ -d "$previous_target" ]; then
     ln -s "$previous_target" "${CURRENT_LINK}.rollback-$$"
     mv -Tf "${CURRENT_LINK}.rollback-$$" "$CURRENT_LINK"
-    systemctl start "$SERVICE_NAME" || true
+    if systemctl start "$SERVICE_NAME" && systemctl is-active --quiet "$SERVICE_NAME"; then
+      node "$ROOT_DIR/scripts/wait-for-http.cjs" \
+        --url "$READY_URL" \
+        --timeout-ms "$READY_TIMEOUT_MS" \
+        --interval-ms "$READY_INTERVAL_MS" \
+        --pid "$(systemctl show "$SERVICE_NAME" -p MainPID --value)" || true
+    fi
   fi
 }
 
@@ -92,7 +102,12 @@ trap rollback ERR
 ln -s "$RELEASE_DIR" "${CURRENT_LINK}.next-$$"
 mv -Tf "${CURRENT_LINK}.next-$$" "$CURRENT_LINK"
 systemctl start "$SERVICE_NAME"
-systemctl is-active "$SERVICE_NAME"
+systemctl is-active --quiet "$SERVICE_NAME"
+node "$ROOT_DIR/scripts/wait-for-http.cjs" \
+  --url "$READY_URL" \
+  --timeout-ms "$READY_TIMEOUT_MS" \
+  --interval-ms "$READY_INTERVAL_MS" \
+  --pid "$(systemctl show "$SERVICE_NAME" -p MainPID --value)"
 trap - ERR
 
 systemctl show "$SERVICE_NAME" --property=MainPID --property=ExecMainStartTimestamp --no-pager
